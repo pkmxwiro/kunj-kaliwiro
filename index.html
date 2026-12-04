@@ -1,0 +1,3085 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-Kunjungan Kader Posyandu ILP — Firebase &amp; Google Drive</title>
+
+  <!-- Bootstrap 5 & Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+  <!-- Leaflet Maps CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- Chart.js, SheetJS (XLSX), & Leaflet JS -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root {
+      --primary-teal: #0f766e;
+      --dark-teal: #115e59;
+      --sidebar-width: 270px;
+    }
+
+    body {
+      background-color: #f1f5f9;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Layar Login */
+    #authScreen {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .auth-card {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 32px;
+      width: 100%;
+      max-width: 430px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.22);
+    }
+
+    /* Sidebar Navigasi */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: var(--sidebar-width);
+      height: 100vh;
+      background: linear-gradient(180deg, #0f766e 0%, #115e59 100%);
+      color: white;
+      z-index: 1040;
+      transition: transform 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 4px 0 15px rgba(0, 0, 0, 0.08);
+    }
+
+    .sidebar-brand {
+      padding: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sidebar-brand i {
+      font-size: 1.85rem;
+      color: #5eead4;
+    }
+
+    .sidebar-nav {
+      padding: 14px 12px;
+      flex-grow: 1;
+      overflow-y: auto;
+    }
+
+    .nav-item-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.88);
+      padding: 11px 16px;
+      border-radius: 10px;
+      margin-bottom: 5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s;
+    }
+
+    .nav-item-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    .nav-item-btn.active {
+      background: #ffffff;
+      color: #0f766e;
+      font-weight: 700;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    .nav-item-btn i {
+      font-size: 1.15rem;
+    }
+
+    /* Main Content Area */
+    .main-wrapper {
+      margin-left: var(--sidebar-width);
+      min-height: 100vh;
+      transition: margin-left 0.3s ease;
+      padding-bottom: 50px;
+    }
+
+    .topbar {
+      background: #ffffff;
+      padding: 14px 24px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 1020;
+    }
+
+    @media (max-width: 991.98px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.show { transform: translateX(0); }
+      .main-wrapper { margin-left: 0; }
+      .sidebar-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1035;
+      }
+      .sidebar-backdrop.show { display: block; }
+    }
+
+    /* Cards & Components */
+    .card-section {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      border-top: 4px solid #0f766e;
+    }
+
+    .section-title {
+      font-weight: 700;
+      color: #0f766e;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+      font-size: 1.05rem;
+    }
+
+    .stat-card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      border-left: 4px solid #0f766e;
+      height: 100%;
+    }
+
+    .chk-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+      height: 100%;
+    }
+
+    .chk-box:hover {
+      background: #f0fdfa;
+      border-color: #5eead4;
+    }
+
+    .chk-box input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #0f766e;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .chk-box label {
+      margin: 0;
+      cursor: pointer;
+      font-size: 0.88rem;
+      user-select: none;
+      line-height: 1.25;
+    }
+
+    .sasaran-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 5px solid #0284c7;
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .sasaran-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-bottom: 1px dashed #cbd5e1;
+      padding-bottom: 8px;
+    }
+
+    .sasaran-badge {
+      background: #e0f2fe;
+      color: #0369a1;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+    }
+
+    .sub-group-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #475569;
+      margin: 14px 0 8px 0;
+      letter-spacing: 0.5px;
+    }
+
+    #mapPicker {
+      height: 240px;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      z-index: 1;
+    }
+
+    #mapSebaran {
+      height: 520px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      z-index: 1;
+    }
+
+    #loadingOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.88);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+    }
+
+    .page-view { display: none; }
+    .page-view.active { display: block; }
+
+    /* Toast Notifikasi Custom */
+    .toast-container-custom {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 10000;
+      max-width: 370px;
+    }
+
+    @media print {
+      .sidebar, .topbar, .no-print { display: none !important; }
+      .main-wrapper { margin-left: 0 !important; }
+      .card-section { box-shadow: none !important; border: 1px solid #ccc !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading Spinner -->
+<div id="loadingOverlay">
+  <div class="spinner-border text-success" style="width: 3rem; height: 3rem;" role="status"></div>
+  <h6 class="mt-3 text-dark fw-bold" id="loadingText">Memproses data...</h6>
+</div>
+
+<!-- Toast Notifikasi -->
+<div class="toast-container-custom" id="toastArea"></div>
+
+<!-- Modal Konfirmasi Custom -->
+<div class="modal fade" id="confirmModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-body text-center p-4">
+        <i class="bi bi-question-circle-fill text-warning fs-1 mb-2 d-block"></i>
+        <h6 class="fw-bold mb-2">Konfirmasi Tindakan</h6>
+        <p class="text-muted small mb-3" id="confirmModalMessage">Apakah Anda yakin?</p>
+        <div class="d-flex gap-2 justify-content-center">
+          <button type="button" class="btn btn-light btn-sm px-3 rounded-3" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-danger btn-sm px-3 rounded-3 fw-semibold" id="confirmModalYesBtn">Ya, Lanjutkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Edit Akun Pengguna (Khusus Admin) -->
+<div class="modal fade" id="editUserModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header border-0 pb-0">
+        <h6 class="modal-title fw-bold text-dark"><i class="bi bi-person-gear text-primary me-1"></i> Edit Data Akun Pengguna</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editUserUid">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Email Akun</label>
+          <input type="text" id="editUserEmail" class="form-control form-control-sm bg-light" readonly>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Nama Lengkap *</label>
+          <input type="text" id="editUserNama" class="form-control form-control-sm">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Role / Hak Akses</label>
+          <select id="editUserRole" class="form-select form-select-sm">
+            <option value="kader">Kader Posyandu</option>
+            <option value="petugas">Petugas Puskesmas</option>
+            <option value="admin">Administrator</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-light btn-sm rounded-3" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn btn-primary btn-sm rounded-3 fw-semibold" onclick="handleSaveEditUser()">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- LAYAR LOGIN (KHUSUS AKUN TERDAFTAR - TANPA TAB DAFTAR BARU PUBLIK)       -->
+<!-- ======================================================================= -->
+<div id="authScreen">
+  <div class="auth-card">
+    <div class="text-center mb-4">
+      <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2" style="width:66px; height:66px; background:#f0fdfa; color:#0f766e;">
+        <i class="bi bi-heart-pulse-fill fs-1"></i>
+      </div>
+      <h4 class="fw-bold text-dark mb-1">E-KUNJUNGAN KADER</h4>
+      <p class="text-muted small mb-0">Posyandu ILP &bull; Cloud Firestore &amp; Google Drive</p>
+    </div>
+
+    <div id="firebaseNotConfiguredAlert" class="alert alert-warning small rounded-3 py-2 mb-3" style="display:none;">
+      <i class="bi bi-exclamation-triangle-fill me-1"></i>
+      <b>Mode Pratinjau:</b> Konfigurasi Firebase belum diisi. Anda dapat mencoba antarmuka menggunakan tombol <b>Mode Pratinjau Lokal</b> di bawah, atau masukkan Config Firebase Anda.
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label fw-semibold small">Email Pengguna</label>
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+        <input type="email" id="loginEmail" class="form-control" placeholder="nama@email.com">
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="form-label fw-semibold small">Password</label>
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+        <input type="password" id="loginPassword" class="form-control" placeholder="Masukkan password" onkeydown="if(event.key==='Enter') handleLoginEmail()">
+      </div>
+    </div>
+    <button type="button" onclick="handleLoginEmail()" class="btn btn-success w-100 py-2 fw-bold shadow-sm rounded-3">
+      <i class="bi bi-box-arrow-in-right me-1"></i> MASUK APLIKASI
+    </button>
+
+    <button type="button" id="btnPreviewDemo" onclick="enterLocalPreviewMode()" class="btn btn-outline-secondary btn-sm w-100 py-2 mt-2 fw-semibold rounded-3" style="display:none;">
+      <i class="bi bi-eye-fill me-1"></i> Masuk Mode Pratinjau UI (Admin Demo)
+    </button>
+
+    <div class="mt-4 pt-3 border-top text-center">
+      <small class="text-muted">Belum memiliki akun? Hubungi <b>Administrator Puskesmas/Desa</b> untuk pembuatan akun kader baru.</small>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- KONTAINER UTAMA APLIKASI                                                -->
+<!-- ======================================================================= -->
+<div id="appContainer" style="display: none;">
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar()"></div>
+
+  <!-- Sidebar Navigasi -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <i class="bi bi-heart-pulse-fill"></i>
+      <div>
+        <div class="fw-bold lh-sm">E-KUNJUNGAN</div>
+        <small class="opacity-75" style="font-size: 0.74rem;">Firebase + Drive Cloud</small>
+      </div>
+    </div>
+
+    <div class="px-3 py-2 bg-black bg-opacity-25 border-bottom border-white border-opacity-10">
+      <div class="fw-semibold text-white small text-truncate" id="sidebarUserName">-</div>
+      <div class="d-flex align-items-center justify-content-between mt-1">
+        <span class="badge bg-warning text-dark text-uppercase" style="font-size: 0.68rem;" id="sidebarUserRole">-</span>
+        <span class="badge bg-success" style="font-size: 0.65rem;" id="sidebarConnectionBadge"><i class="bi bi-cloud-check"></i> Online</span>
+      </div>
+    </div>
+
+    <div class="sidebar-nav">
+      <button type="button" class="nav-item-btn active" onclick="switchPage('dashboard', this)">
+        <i class="bi bi-speedometer2"></i> Dashboard
+      </button>
+      <button type="button" class="nav-item-btn" onclick="switchPage('input', this)">
+        <i class="bi bi-clipboard2-plus-fill"></i> Input Kunjungan
+      </button>
+      <button type="button" class="nav-item-btn" onclick="switchPage('grafik', this)">
+        <i class="bi bi-bar-chart-line-fill"></i> Grafik &amp; Analisis
+      </button>
+      <button type="button" class="nav-item-btn" onclick="switchPage('peta', this)">
+        <i class="bi bi-geo-alt-fill"></i> Peta Sebaran
+      </button>
+      <button type="button" class="nav-item-btn" onclick="switchPage('laporan', this)">
+        <i class="bi bi-file-earmark-spreadsheet-fill"></i> Laporan &amp; Export Excel
+      </button>
+      <button type="button" class="nav-item-btn" id="menuPengaturanMaster" style="display:none;" onclick="switchPage('pengaturan', this)">
+        <i class="bi bi-gear-fill"></i> Pengaturan Master
+      </button>
+      <button type="button" class="nav-item-btn" onclick="switchPage('akun', this)">
+        <i class="bi bi-person-badge-fill"></i> Pengaturan Akun Saya
+      </button>
+    </div>
+
+    <div class="p-3 border-top border-white border-opacity-10">
+      <button type="button" class="btn btn-sm btn-outline-light w-100 fw-semibold rounded-3" onclick="handleLogout()">
+        <i class="bi bi-box-arrow-left me-1"></i> Keluar (Logout)
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button type="button" class="btn btn-outline-secondary d-lg-none" onclick="toggleSidebar()">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+        <h5 class="mb-0 fw-bold text-dark" id="pageHeaderTitle">Dashboard Kunjungan Rumah</h5>
+      </div>
+      <div class="d-flex align-items-center gap-2 no-print">
+        <span class="badge bg-light text-dark border d-none d-sm-inline-block" id="driveStatusBadge">
+          <i class="bi bi-google text-warning"></i> Drive: Belum Diatur
+        </span>
+      </div>
+    </header>
+
+    <div class="container-fluid p-3 p-md-4" style="max-width: 1220px;">
+
+      <!-- =================================================================== -->
+      <!-- HALAMAN 1: DASHBOARD                                                -->
+      <!-- =================================================================== -->
+      <div id="page-dashboard" class="page-view active">
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3">
+            <div class="stat-card">
+              <div class="text-muted small fw-semibold">TOTAL KUNJUNGAN KK</div>
+              <div class="fs-2 fw-bold text-dark mt-1" id="statTotalKK">0</div>
+              <small class="text-success"><i class="bi bi-house-check"></i> Rumah dikunjungi</small>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-card" style="border-left-color: #0284c7;">
+              <div class="text-muted small fw-semibold">TOTAL SASARAN DIPERIKSA</div>
+              <div class="fs-2 fw-bold text-primary mt-1" id="statTotalSasaran">0</div>
+              <small class="text-muted">Individu terdata</small>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-card" style="border-left-color: #d97706;">
+              <div class="text-muted small fw-semibold">KELUARGA DIEDUKASI</div>
+              <div class="fs-2 fw-bold text-warning mt-1" id="statTotalEdukasi">0</div>
+              <small class="text-muted">Menerima penyuluhan</small>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-card" style="border-left-color: #dc2626;">
+              <div class="text-muted small fw-semibold">PERLU RUJUKAN NAKES</div>
+              <div class="fs-2 fw-bold text-danger mt-1" id="statTotalRujukan">0</div>
+              <small class="text-danger">Tindak lanjut Puskesmas</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="section-title">Rekapitulasi 8 Sasaran Kunjungan Spesifik</div>
+          <div class="row g-2 text-center" id="sasaranSummaryCards"></div>
+        </div>
+
+        <div class="card-section">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="section-title mb-0 border-0 pb-0">10 Kunjungan Rumah Terbaru</div>
+            <button type="button" class="btn btn-sm btn-primary rounded-3 fw-semibold" onclick="switchPage('input', document.querySelectorAll('.nav-item-btn')[1])">+ Input Baru</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover table-sm align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Nama KK</th>
+                  <th>Desa</th>
+                  <th>Posyandu</th>
+                  <th>Alamat</th>
+                  <th>Lokasi GPS</th>
+                  <th>Foto</th>
+                  <th>Rujukan</th>
+                  <th>Kader</th>
+                </tr>
+              </thead>
+              <tbody id="recentVisitsTable">
+                <tr><td colspan="9" class="text-center text-muted py-3">Belum ada data kunjungan rumah.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- HALAMAN 2: INPUT KUNJUNGAN                                          -->
+      <!-- =================================================================== -->
+      <div id="page-input" class="page-view">
+        <div id="formKunjungan">
+          <div class="card-section">
+            <div class="section-title">A. IDENTITAS KELUARGA &amp; TITIK LOKASI KUNJUNGAN</div>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold small">1. Tanggal Kunjungan *</label>
+                <input type="date" id="tglKunjungan" class="form-control">
+              </div>
+              <div class="col-md-8">
+                <label class="form-label fw-semibold small">2. Nama Kepala Keluarga (KK) *</label>
+                <input type="text" id="namaKK" class="form-control" placeholder="Nama Kepala Keluarga">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold small">3. Desa *</label>
+                <select id="selectDesaInput" class="form-select" onchange="onDesaInputChange()">
+                  <option value="">-- Pilih Desa --</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold small">4. Posyandu *</label>
+                <select id="selectPosyanduInput" class="form-select" disabled>
+                  <option value="">-- Pilih Desa Terlebih Dahulu --</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold small">5. Alamat Lengkap *</label>
+                <input type="text" id="alamat" class="form-control" placeholder="RT / RW / Dusun">
+              </div>
+            </div>
+
+            <!-- GPS Picker -->
+            <div class="mt-3 p-3 bg-light rounded-3 border">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <label class="fw-bold text-dark mb-0"><i class="bi bi-geo-alt-fill text-danger"></i> Koordinat Lokasi Rumah (GPS)</label>
+                <button type="button" class="btn btn-sm btn-danger fw-semibold rounded-3" onclick="ambilLokasiGPS()">
+                  <i class="bi bi-crosshair"></i> Ambil Lokasi Saya Sekarang
+                </button>
+              </div>
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <input type="text" id="latitude" class="form-control form-control-sm" placeholder="Latitude (Contoh: -7.005100)" readonly>
+                </div>
+                <div class="col-6">
+                  <input type="text" id="longitude" class="form-control form-control-sm" placeholder="Longitude (Contoh: 110.438100)" readonly>
+                </div>
+              </div>
+              <div id="mapPicker"></div>
+              <small class="text-muted d-block mt-1">*Klik tombol <b>Ambil Lokasi Saya Sekarang</b> saat berada di rumah warga, atau klik langsung pada peta untuk menentukan titik pin.</small>
+            </div>
+
+            <!-- Jumlah Anggota Keluarga -->
+            <div class="sub-group-title mt-4">Jumlah Anggota Keluarga (Orang)</div>
+            <div class="row g-2">
+              <div class="col-6 col-md-4">
+                <label class="form-label small mb-1">Bumil / Bufas / Busui</label>
+                <div class="input-group input-group-sm">
+                  <input type="number" id="jmlBumil" class="form-control" min="0" value="0">
+                  <span class="input-group-text">orang</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label small mb-1">Bayi 0–6 Bulan</label>
+                <div class="input-group input-group-sm">
+                  <input type="number" id="jmlBayi" class="form-control" min="0" value="0">
+                  <span class="input-group-text">orang</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label small mb-1">Balita / Apras 6 bln–6 th</label>
+                <div class="input-group input-group-sm">
+                  <input type="number" id="jmlBalita" class="form-control" min="0" value="0">
+                  <span class="input-group-text">orang</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label small mb-1">Remaja 7–18 th</label>
+                <div class="input-group input-group-sm">
+                  <input type="number" id="jmlRemaja" class="form-control" min="0" value="0">
+                  <span class="input-group-text">orang</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label small mb-1">Dewasa 18–59 Tahun</label>
+                <div class="input-group input-group-sm">
+                  <input type="number" id="jmlDewasa" class="form-control" min="0" value="0">
+                  <span class="input-group-text">orang</span>
+                </div>
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label small mb-1">Lansia &gt;60 Tahun</label>
+                <div class="input-group input-group-sm">
+                  <input type="number" id="jmlLansia" class="form-control" min="0" value="0">
+                  <span class="input-group-text">orang</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Kondisi Keluarga & Riwayat Penyakit Dinamis -->
+            <div class="sub-group-title mt-4">Kondisi Keluarga &amp; Riwayat Penyakit (Centang Jika Ya/Ada)</div>
+            <div class="row g-2" id="famChecklistContainer"></div>
+          </div>
+
+          <!-- Bagian B: Checklist 8 Sasaran Spesifik -->
+          <div class="card-section" style="border-top-color: #0284c7;">
+            <div class="section-title" style="color: #0284c7;">B. CHECKLIST SASARAN YANG DIKUNJUNGI (8 KELOMPOK SIKLUS HIDUP)</div>
+            <p class="text-muted small mb-3">Pilih kelompok sasaran dan klik <strong>+ Tambah Sasaran</strong> untuk memunculkan formulir pemeriksaan detail (bisa menambah lebih dari 1 sasaran per rumah).</p>
+
+            <div class="row g-2 mb-3">
+              <div class="col-md-8">
+                <select id="pilihJenisSasaran" class="form-select">
+                  <option value="1_Ibu_Hamil">1. IBU HAMIL</option>
+                  <option value="2_Ibu_Nifas">2. IBU NIFAS / MENYUSUI</option>
+                  <option value="3_Bayi_0_6_Bln">3. BAYI 0-6 BULAN</option>
+                  <option value="4_Balita_Apras">4. BALITA &amp; APRAS &gt;6 BLN - 6 THN</option>
+                  <option value="5_Remaja">5. USIA SEKOLAH / REMAJA 7-18 THN</option>
+                  <option value="6_Dewasa">6. USIA DEWASA 18-59 THN</option>
+                  <option value="7_Lansia">7. LANSIA &gt;60 THN</option>
+                  <option value="8_TBC">8. TBC</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <button type="button" class="btn btn-primary w-100 fw-semibold rounded-3" onclick="tambahSasaran()">+ Tambah Sasaran</button>
+              </div>
+            </div>
+
+            <div id="daftarSasaranContainer"></div>
+          </div>
+
+          <!-- Bagian C: Edukasi, Rujukan & Upload Foto Google Drive -->
+          <div class="card-section" style="border-top-color: #d97706;">
+            <div class="section-title" style="color: #b45309;">C. PEMBERIAN EDUKASI, TINDAK LANJUT &amp; FOTO DOKUMENTASI</div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <div class="chk-box" style="background: #fffbeb; border-color: #fde68a;" onclick="toggleChk('pemberianEdukasi')">
+                  <input type="checkbox" id="pemberianEdukasi" checked onclick="event.stopPropagation()">
+                  <label for="pemberianEdukasi" class="fw-bold text-dark" onclick="event.stopPropagation()">Dilakukan Pemberian Edukasi kepada Keluarga</label>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="chk-box" style="background: #fef2f2; border-color: #fecaca;" onclick="toggleChk('perluRujukan')">
+                  <input type="checkbox" id="perluRujukan" onclick="event.stopPropagation()">
+                  <label for="perluRujukan" class="fw-bold text-danger" onclick="event.stopPropagation()">Perlu Rujukan / Lapor ke Nakes / Puskesmas</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="sub-group-title">Materi Edukasi yang Diberikan (Centang yang Sesuai)</div>
+            <div class="row g-2 mb-3" id="eduChecklistContainer"></div>
+
+            <div class="row g-3">
+              <div class="col-md-12">
+                <label class="form-label small fw-semibold mb-1">Materi Edukasi Tambahan / Catatan Kunjungan</label>
+                <input type="text" id="materiLainnya" class="form-control" placeholder="Tuliskan detail edukasi khusus jika ada...">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1">Alasan / Tujuan Rujukan (Jika Perlu Rujukan)</label>
+                <input type="text" id="keteranganRujukan" class="form-control" placeholder="Contoh: Bumil KEK / Demam >2 hari / Rujuk Pustu">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1">Nama Kader yang Berkunjung (Otomatis Sesuai Akun)</label>
+                <input type="text" id="namaKader" class="form-control bg-light fw-bold" readonly>
+              </div>
+
+              <!-- Upload Foto ke Google Drive -->
+              <div class="col-md-12">
+                <div class="p-3 bg-light rounded-3 border">
+                  <label class="form-label fw-bold text-dark mb-1">
+                    <i class="bi bi-camera-fill text-primary"></i> Upload Foto Dokumentasi Kunjungan (Google Drive)
+                  </label>
+                  <input type="file" id="fotoKunjunganInput" class="form-control" accept="image/*" onchange="handleFotoSelect(event)">
+                  <small class="text-muted d-block mt-1">Foto otomatis dikompresi (maks. lebar 1024px, kualitas 0.75) dan diunggah ke folder <b>Foto_Kunjungan_Kader</b> di Google Drive melalui Apps Script Webhook.</small>
+
+                  <div id="fotoPreviewWrapper" class="mt-2" style="display: none;">
+                    <div class="position-relative d-inline-block">
+                      <img id="fotoPreviewImg" src="" alt="Preview Foto" class="img-thumbnail rounded-3" style="max-height: 210px;">
+                      <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 rounded-circle" onclick="hapusFotoPilihan()" title="Hapus Foto">
+                        <i class="bi bi-x-lg"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="button" onclick="handleFormSubmit()" class="btn btn-success btn-lg fw-bold shadow rounded-3">
+              <i class="bi bi-cloud-arrow-up-fill me-1"></i> SIMPAN DATA KUNJUNGAN
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- HALAMAN 3: GRAFIK & ANALISIS                                        -->
+      <!-- =================================================================== -->
+      <div id="page-grafik" class="page-view">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="card-section h-100">
+              <div class="section-title">Jumlah Sasaran Dikunjungi per Kelompok</div>
+              <canvas id="chartSasaran" height="230"></canvas>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card-section h-100">
+              <div class="section-title">Kepemilikan BPJS &amp; Sanitasi Rumah</div>
+              <canvas id="chartSanitasi" height="230"></canvas>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card-section h-100">
+              <div class="section-title">Riwayat Penyakit dalam Keluarga (Dinamis)</div>
+              <canvas id="chartPenyakit" height="230"></canvas>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card-section h-100">
+              <div class="section-title">Topik Edukasi Paling Sering Diberikan</div>
+              <canvas id="chartEdukasi" height="230"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- HALAMAN 4: PETA SEBARAN                                             -->
+      <!-- =================================================================== -->
+      <div id="page-peta" class="page-view">
+        <div class="card-section">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div class="section-title mb-0 border-0 pb-0">Peta Sebaran Kunjungan Rumah Kader</div>
+            <div class="d-flex flex-wrap gap-2">
+              <select id="filterDesaPeta" class="form-select form-select-sm" style="width: auto;" onchange="renderSebaranMap()">
+                <option value="">Semua Desa</option>
+              </select>
+              <select id="filterStatusPeta" class="form-select form-select-sm" style="width: auto;" onchange="renderSebaranMap()">
+                <option value="">Semua Status &amp; Penyakit</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="petaLegendContainer" class="p-2 px-3 mb-3 bg-light rounded-3 border d-flex flex-wrap align-items-center gap-3" style="font-size: 0.82rem;"></div>
+
+          <div id="mapSebaran"></div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- HALAMAN 5: LAPORAN & EXPORT EXCEL                                   -->
+      <!-- =================================================================== -->
+      <div id="page-laporan" class="page-view">
+        <div class="card-section no-print">
+          <div class="section-title">Filter Laporan &amp; Export Multi-Sheet Excel (.xlsx)</div>
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold">Dari Tanggal</label>
+              <input type="date" id="filterTglMulai" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold">Sampai Tanggal</label>
+              <input type="date" id="filterTglAkhir" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold">Desa</label>
+              <select id="filterDesaLaporan" class="form-select form-select-sm">
+                <option value="">Semua Desa</option>
+              </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+              <button type="button" class="btn btn-primary btn-sm w-100 fw-semibold rounded-3" onclick="renderLaporanTable()">
+                <i class="bi bi-funnel"></i> Filter
+              </button>
+              <button type="button" class="btn btn-success btn-sm w-100 fw-semibold rounded-3" onclick="exportToExcel()">
+                <i class="bi bi-file-earmark-excel"></i> Excel
+              </button>
+              <button type="button" class="btn btn-outline-dark btn-sm rounded-3" onclick="window.print()" title="Cetak Laporan">
+                <i class="bi bi-printer"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="section-title mb-0 border-0 pb-0">Data Rekapitulasi Kunjungan Rumah</div>
+            <span class="badge bg-secondary" id="laporanCountBadge">0 Data</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-bordered table-striped table-sm align-middle" style="font-size: 0.85rem;">
+              <thead class="table-dark">
+                <tr>
+                  <th>ID Kunjungan</th>
+                  <th>Tanggal</th>
+                  <th>Nama KK</th>
+                  <th>Desa</th>
+                  <th>Posyandu</th>
+                  <th>Alamat</th>
+                  <th>Koordinat</th>
+                  <th>Jml Anggota</th>
+                  <th>Kondisi &amp; Riwayat Penyakit</th>
+                  <th>Edukasi</th>
+                  <th>Rujukan</th>
+                  <th>Kader</th>
+                  <th>Foto</th>
+                </tr>
+              </thead>
+              <tbody id="laporanTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- HALAMAN 6: PENGATURAN MASTER (ADMIN & PETUGAS)                      -->
+      <!-- =================================================================== -->
+      <div id="page-pengaturan" class="page-view">
+        <ul class="nav nav-tabs mb-3 fw-semibold" id="settingsTabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabDesa" type="button">
+              <i class="bi bi-map"></i> Daftar Desa
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabPosyandu" type="button">
+              <i class="bi bi-hospital"></i> Daftar Posyandu
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabKondisi" type="button">
+              <i class="bi bi-ui-checks-grid"></i> Opsi Kondisi &amp; Penyakit
+            </button>
+          </li>
+          <li class="nav-item" id="tabAkunNavItem" style="display:none;" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabUsers" type="button">
+              <i class="bi bi-people-fill"></i> Manajemen Akun
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabIntegrasi" type="button">
+              <i class="bi bi-cloud-check-fill"></i> Integrasi Drive &amp; Firebase
+            </button>
+          </li>
+        </ul>
+
+        <div class="tab-content">
+          <!-- TAB 1: CRUD DESA + INPUT BATCH DESA -->
+          <div class="tab-pane fade show active" id="tabDesa">
+            <div class="card-section">
+              <div class="section-title">Kelola Daftar Desa (Satuan)</div>
+              <div class="row g-2 mb-3">
+                <input type="hidden" id="editIdDesa">
+                <div class="col-md-8">
+                  <input type="text" id="inputNamaDesa" class="form-control" placeholder="Masukkan Nama Desa (Contoh: Desa Sukamaju)">
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                  <button type="button" onclick="handleSaveDesa()" class="btn btn-success w-100 fw-semibold rounded-3" id="btnSaveDesa">Simpan Desa</button>
+                  <button type="button" class="btn btn-secondary rounded-3" onclick="resetFormDesa()">Batal</button>
+                </div>
+              </div>
+
+              <!-- Input Batch Desa -->
+              <div class="p-3 mb-4 bg-light rounded-3 border border-success border-opacity-25">
+                <div class="fw-bold text-success small mb-1"><i class="bi bi-list-ul me-1"></i> Input Batch Desa (Sekaligus Banyak)</div>
+                <p class="text-muted small mb-2">Salin-tempel (copy-paste) daftar nama desa dari Excel/Word/Notepad (<b>satu nama desa per baris</b>). Data yang sudah ada otomatis dilewati (anti-duplikat).</p>
+                <textarea id="batchDesaTextarea" class="form-control form-control-sm mb-2" rows="4" placeholder="Desa Sukamaju&#10;Desa Makmur Jaya&#10;Desa Sumber Rejo"></textarea>
+                <button type="button" onclick="handleSaveBatchDesa()" class="btn btn-outline-success btn-sm fw-semibold rounded-3">
+                  <i class="bi bi-cloud-upload me-1"></i> Simpan Batch Desa
+                </button>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle">
+                  <thead class="table-light">
+                    <tr>
+                      <th>ID Dokumen</th>
+                      <th>Nama Desa</th>
+                      <th style="width: 130px;">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableMasterDesa"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: CRUD POSYANDU + INPUT BATCH POSYANDU -->
+          <div class="tab-pane fade" id="tabPosyandu">
+            <div class="card-section">
+              <div class="section-title">Kelola Daftar Posyandu per Desa (Satuan)</div>
+              <div class="row g-2 mb-3">
+                <input type="hidden" id="editIdPosyandu">
+                <div class="col-md-4">
+                  <select id="selectDesaForPosyandu" class="form-select">
+                    <option value="">-- Pilih Desa Induk --</option>
+                  </select>
+                </div>
+                <div class="col-md-5">
+                  <input type="text" id="inputNamaPosyandu" class="form-control" placeholder="Nama Posyandu (Contoh: Posyandu Melati 1)">
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                  <button type="button" onclick="handleSavePosyandu()" class="btn btn-success w-100 fw-semibold rounded-3" id="btnSavePosyandu">Simpan</button>
+                  <button type="button" class="btn btn-secondary rounded-3" onclick="resetFormPosyandu()">Batal</button>
+                </div>
+              </div>
+
+              <!-- Input Batch Posyandu -->
+              <div class="p-3 mb-4 bg-light rounded-3 border border-primary border-opacity-25">
+                <div class="fw-bold text-primary small mb-1"><i class="bi bi-list-check me-1"></i> Input Batch Posyandu (Sekaligus Banyak)</div>
+                <p class="text-muted small mb-2">
+                  Mendukung <b>2 cara pengisian</b>:
+                  <br>1. <b>Mode 1 Desa:</b> Pilih desa pada dropdown di atas, lalu tempel nama posyandu per baris (contoh: <code>Posyandu Melati 1</code>).
+                  <br>2. <b>Mode Lintas Desa (Excel/CSV):</b> Tempel 2 kolom sekaligus dengan format <code>Nama Desa, Nama Posyandu</code> atau salin langsung 2 kolom dari Excel (dipisah Tab).
+                </p>
+                <textarea id="batchPosyanduTextarea" class="form-control form-control-sm mb-2" rows="4" placeholder="Contoh Mode 2 Kolom:&#10;Desa Sukamaju, Posyandu Melati 1&#10;Desa Sukamaju, Posyandu Melati 2&#10;Desa Makmur Jaya, Posyandu Mawar 1"></textarea>
+                <button type="button" onclick="handleSaveBatchPosyandu()" class="btn btn-outline-primary btn-sm fw-semibold rounded-3">
+                  <i class="bi bi-cloud-upload me-1"></i> Simpan Batch Posyandu
+                </button>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle">
+                  <thead class="table-light">
+                    <tr>
+                      <th>ID Dokumen</th>
+                      <th>Nama Desa</th>
+                      <th>Nama Posyandu</th>
+                      <th style="width: 130px;">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableMasterPosyandu"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: CRUD OPSI KONDISI & PENYAKIT -->
+          <div class="tab-pane fade" id="tabKondisi">
+            <div class="card-section">
+              <div class="section-title">Kelola Opsi Checkbox Kondisi Keluarga &amp; Riwayat Penyakit</div>
+              <p class="text-muted small mb-3">Setiap perubahan otomatis memperbarui formulir Input Kunjungan, Grafik Analisis, dan Legenda Warna Peta Sebaran secara real-time.</p>
+              <div class="row g-2 mb-3 align-items-center">
+                <input type="hidden" id="editIdKondisi">
+                <div class="col-md-3">
+                  <select id="selectKategoriKondisi" class="form-select">
+                    <option value="Sanitasi">Kategori: Sanitasi / BPJS</option>
+                    <option value="Penyakit">Kategori: Riwayat Penyakit</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <input type="text" id="inputNamaKondisi" class="form-control" placeholder="Nama Opsi (Contoh: Stunting / Asma)">
+                </div>
+                <div class="col-md-2">
+                  <div class="input-group">
+                    <span class="input-group-text small">Warna</span>
+                    <input type="color" id="inputWarnaKondisi" class="form-control form-control-color" value="#ef4444" title="Warna Penanda Peta">
+                  </div>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                  <button type="button" onclick="handleSaveKondisi()" class="btn btn-success w-100 fw-semibold rounded-3" id="btnSaveKondisi">Simpan Opsi</button>
+                  <button type="button" class="btn btn-secondary rounded-3" onclick="resetFormKondisi()">Batal</button>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle">
+                  <thead class="table-light">
+                    <tr>
+                      <th>ID</th>
+                      <th>Kategori</th>
+                      <th>Nama Opsi</th>
+                      <th>Warna Peta</th>
+                      <th style="width: 130px;">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableMasterKondisi"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: MANAJEMEN AKUN (KHUSUS ADMIN - SECONDARY FIREBASE APP) -->
+          <div class="tab-pane fade" id="tabUsers">
+            <div class="card-section">
+              <div class="section-title">Tambah Akun Kader / Petugas Baru (Khusus Admin)</div>
+              <p class="text-muted small mb-3">Pembuatan akun menggunakan instance Firebase kedua yang terisolasi sehingga sesi login Admin Anda tidak terputus.</p>
+              <div class="row g-2 mb-4">
+                <div class="col-md-3">
+                  <label class="form-label small fw-semibold mb-1">Nama Lengkap *</label>
+                  <input type="text" id="newAccNama" class="form-control form-control-sm" placeholder="Contoh: Siti Aminah">
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small fw-semibold mb-1">Email *</label>
+                  <input type="email" id="newAccEmail" class="form-control form-control-sm" placeholder="kader@posyandu.id">
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small fw-semibold mb-1">Password (min. 6 karakter) *</label>
+                  <input type="password" id="newAccPassword" class="form-control form-control-sm" placeholder="Minimal 6 karakter">
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small fw-semibold mb-1">Role / Hak Akses</label>
+                  <div class="d-flex gap-2">
+                    <select id="newAccRole" class="form-select form-select-sm">
+                      <option value="kader">Kader</option>
+                      <option value="petugas">Petugas</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                    <button type="button" onclick="handleAdminCreateUser()" class="btn btn-primary btn-sm fw-semibold px-3 rounded-3 text-nowrap">
+                      + Buat Akun
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section-title">Daftar Akun Pengguna Terdaftar</div>
+              <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Nama Lengkap</th>
+                      <th>Email</th>
+                      <th>Role / Hak Akses</th>
+                      <th style="width: 140px;">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableMasterUsers"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: INTEGRASI GOOGLE DRIVE & KONFIGURASI FIREBASE -->
+          <div class="tab-pane fade" id="tabIntegrasi">
+            <div class="card-section">
+              <div class="section-title">1. Integrasi Google Drive Webhook (Penyimpanan Foto)</div>
+              <p class="text-muted small">Unggah foto dari GitHub Pages dikirim ke folder <b>Foto_Kunjungan_Kader</b> di Google Drive via Apps Script Web App dengan validasi Secret Token.</p>
+              <div class="row g-3 mb-4">
+                <div class="col-md-8">
+                  <label class="form-label fw-semibold small">Google Apps Script Web App URL (<code>/exec</code>)</label>
+                  <input type="url" id="inputDriveWebhookUrl" class="form-control" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label fw-semibold small">Secret Token Pengaman API</label>
+                  <input type="text" id="inputDriveSecretToken" class="form-control" placeholder="Contoh: KADER_ILP_2026_AMAN">
+                </div>
+                <div class="col-12">
+                  <button type="button" onclick="handleSaveDriveConfig()" class="btn btn-primary fw-semibold rounded-3 px-4">
+                    <i class="bi bi-shield-lock-fill me-1"></i> Simpan Konfigurasi Google Drive
+                  </button>
+                </div>
+              </div>
+
+              <div class="section-title">2. Konfigurasi Firebase Proyek (Untuk Hosting GitHub Pages)</div>
+              <p class="text-muted small">Anda dapat menempelkan objek JSON <code>firebaseConfig</code> dari Firebase Console di sini (tersimpan lokal di browser) atau langsung mengubah variabel <code>defaultFirebaseConfig</code> di dalam kode <code>index.html</code> sebelum di-push ke GitHub.</p>
+              <div class="mb-2">
+                <textarea id="customFirebaseConfigJson" class="form-control font-monospace small" rows="6" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}'></textarea>
+              </div>
+              <div class="d-flex gap-2">
+                <button type="button" onclick="saveCustomFirebaseConfig()" class="btn btn-outline-dark btn-sm fw-semibold rounded-3">
+                  <i class="bi bi-save me-1"></i> Terapkan Firebase Config &amp; Muat Ulang
+                </button>
+                <button type="button" onclick="resetCustomFirebaseConfig()" class="btn btn-outline-danger btn-sm rounded-3">
+                  Reset Config Lokal
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- HALAMAN 7: PENGATURAN AKUN SAYA                                     -->
+      <!-- =================================================================== -->
+      <div id="page-akun" class="page-view">
+        <div class="card-section" style="max-width: 550px;">
+          <div class="section-title">Edit Profil &amp; Keamanan Akun Saya</div>
+          <p class="text-muted small">Perubahan pada <b>Nama Lengkap</b> akan otomatis digunakan sebagai nama kader saat melakukan input kunjungan rumah.</p>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Email Akun</label>
+            <input type="text" id="ownEmail" class="form-control bg-light" readonly>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Role / Hak Akses</label>
+            <input type="text" id="ownRole" class="form-control bg-light text-uppercase fw-bold" readonly>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Nama Lengkap *</label>
+            <input type="text" id="ownNama" class="form-control">
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold small">Password Baru (Kosongkan jika tidak ingin mengganti)</label>
+            <input type="password" id="ownNewPassword" class="form-control" placeholder="Minimal 6 karakter jika ingin ganti password">
+          </div>
+          <button type="button" onclick="handleUpdateOwnProfile()" class="btn btn-primary fw-bold px-4 rounded-3">
+            <i class="bi bi-check-circle me-1"></i> Simpan Perubahan Profil
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap Bundle JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- ========================================================================= -->
+<!-- MODUL FIREBASE (AUTH + CLOUD FIRESTORE REAL-TIME + SECONDARY APP)         -->
+<!-- ========================================================================= -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import {
+    getAuth,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    signInWithCustomToken,
+    onAuthStateChanged,
+    updatePassword,
+    signOut
+  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+  import {
+    getFirestore,
+    doc,
+    getDoc,
+    getDocs,
+    setDoc,
+    addDoc,
+    updateDoc,
+    deleteDoc,
+    writeBatch,
+    onSnapshot,
+    collection,
+    serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+  // ---------------------------------------------------------------------------
+  // 1. KONFIGURASI FIREBASE
+  //    Ganti defaultFirebaseConfig dengan konfigurasi proyek Firebase Anda saat
+  //    di-hosting di GitHub Pages.
+  // ---------------------------------------------------------------------------
+  const defaultFirebaseConfig = {
+    apiKey: "AIzaSyCS0a3I5liH57DV8fzkcpO03SZOGc1T7sQ",
+    authDomain: "ekunjungankader.firebaseapp.com",
+    projectId: "ekunjungankader",
+    storageBucket: "ekunjungankader.firebasestorage.app",
+    messagingSenderId: "92433616254",
+    appId: "1:92433616254:web:b9edd764886928d67cf72f"
+  };
+
+  let activeFirebaseConfig = defaultFirebaseConfig;
+  let isFirebaseConfigured = false;
+
+  try {
+    const savedLocalCfg = localStorage.getItem('ekunjungan_firebase_config');
+    if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+      activeFirebaseConfig = JSON.parse(__firebase_config);
+      isFirebaseConfigured = true;
+    } else if (savedLocalCfg) {
+      activeFirebaseConfig = JSON.parse(savedLocalCfg);
+      isFirebaseConfigured = activeFirebaseConfig.apiKey && !activeFirebaseConfig.apiKey.startsWith("GANTI_");
+    } else if (defaultFirebaseConfig.apiKey && !defaultFirebaseConfig.apiKey.startsWith("GANTI_")) {
+      isFirebaseConfigured = true;
+    }
+  } catch (e) {
+    console.warn("Konfigurasi Firebase lokal tidak valid:", e);
+  }
+
+  const appId = typeof __app_id !== 'undefined' ? __app_id : 'ekunjungan-kader-ilp';
+
+  let app = null;
+  let auth = null;
+  let db = null;
+
+  if (isFirebaseConfigured) {
+    app = initializeApp(activeFirebaseConfig);
+    auth = getAuth(app);
+    db = getFirestore(app);
+  } else {
+    document.getElementById('firebaseNotConfiguredAlert').style.display = 'block';
+    document.getElementById('btnPreviewDemo').style.display = 'block';
+  }
+
+  const publicCol = (colName) => collection(db, 'artifacts', appId, 'public', 'data', colName);
+  const publicDoc = (colName, id) => doc(db, 'artifacts', appId, 'public', 'data', colName, id);
+
+  // State Global Aplikasi
+  window.APP_STATE = {
+    isPreviewMode: false,
+    user: null,
+    profile: null,
+    desaList: [],
+    posyanduList: [],
+    kondisiList: [],
+    kunjunganList: [],
+    sasaranMap: {
+      "1_Ibu_Hamil": [],
+      "2_Ibu_Nifas": [],
+      "3_Bayi_0_6_Bln": [],
+      "4_Balita_Apras": [],
+      "5_Remaja": [],
+      "6_Dewasa": [],
+      "7_Lansia": [],
+      "8_TBC": []
+    },
+    usersList: [],
+    driveConfig: {
+      webhookUrl: "",
+      secretToken: "KADER_ILP_2026_AMAN"
+    },
+    unsubscribers: []
+  };
+
+  // Pre-fill textarea config jika ada di localStorage
+  const cfgTextarea = document.getElementById('customFirebaseConfigJson');
+  if (cfgTextarea && isFirebaseConfigured) {
+    cfgTextarea.value = JSON.stringify(activeFirebaseConfig, null, 2);
+  }
+
+  window.saveCustomFirebaseConfig = function() {
+    try {
+      const parsed = JSON.parse(document.getElementById('customFirebaseConfigJson').value);
+      if (!parsed.apiKey || !parsed.projectId) {
+        window.showToast("JSON harus memiliki minimal apiKey dan projectId!", "warning");
+        return;
+      }
+      localStorage.setItem('ekunjungan_firebase_config', JSON.stringify(parsed));
+      window.showToast("Konfigurasi Firebase disimpan! Memuat ulang...", "success");
+      setTimeout(() => location.reload(), 900);
+    } catch (e) {
+      window.showToast("Format JSON tidak valid: " + e.message, "danger");
+    }
+  };
+
+  window.resetCustomFirebaseConfig = function() {
+    localStorage.removeItem('ekunjungan_firebase_config');
+    window.showToast("Config lokal dihapus. Memuat ulang...", "info");
+    setTimeout(() => location.reload(), 900);
+  };
+
+  // ---------------------------------------------------------------------------
+  // 2. MODE PRATINJAU LOKAL (JIKA FIREBASE CONFIG BELUM DIISI)
+  // ---------------------------------------------------------------------------
+  window.enterLocalPreviewMode = function() {
+    window.APP_STATE.isPreviewMode = true;
+    window.APP_STATE.user = { uid: "preview-admin-01", email: "admin@posyandu.id" };
+    window.APP_STATE.profile = {
+      nama: "Administrator Puskesmas (Pratinjau)",
+      email: "admin@posyandu.id",
+      role: "admin"
+    };
+    window.APP_STATE.desaList = [
+      { id: "DS001", nama_desa: "Desa Sukamaju" },
+      { id: "DS002", nama_desa: "Desa Makmur Jaya" }
+    ];
+    window.APP_STATE.posyanduList = [
+      { id: "PS001", id_desa: "DS001", nama_desa: "Desa Sukamaju", nama_posyandu: "Posyandu Melati 1" },
+      { id: "PS002", id_desa: "DS001", nama_desa: "Desa Sukamaju", nama_posyandu: "Posyandu Melati 2" },
+      { id: "PS003", id_desa: "DS002", nama_desa: "Desa Makmur Jaya", nama_posyandu: "Posyandu Mawar 1" }
+    ];
+    window.APP_STATE.kondisiList = [
+      { id: "KND01", kategori: "Sanitasi", nama_opsi: "BPJS", warna_pin: "#0f766e" },
+      { id: "KND02", kategori: "Sanitasi", nama_opsi: "Air Bersih", warna_pin: "#0f766e" },
+      { id: "KND03", kategori: "Sanitasi", nama_opsi: "Ventilasi", warna_pin: "#0f766e" },
+      { id: "KND04", kategori: "Sanitasi", nama_opsi: "Jamban Sehat", warna_pin: "#0f766e" },
+      { id: "KND05", kategori: "Penyakit", nama_opsi: "ODGJ", warna_pin: "#8b5cf6" },
+      { id: "KND06", kategori: "Penyakit", nama_opsi: "TBC", warna_pin: "#f59e0b" },
+      { id: "KND07", kategori: "Penyakit", nama_opsi: "Diabetes", warna_pin: "#ec4899" },
+      { id: "KND08", kategori: "Penyakit", nama_opsi: "Hipertensi", warna_pin: "#ef4444" },
+      { id: "KND09", kategori: "Penyakit", nama_opsi: "Jantung", warna_pin: "#3b82f6" },
+      { id: "KND10", kategori: "Penyakit", nama_opsi: "Stroke", warna_pin: "#64748b" }
+    ];
+    window.APP_STATE.usersList = [
+      { id: "preview-admin-01", nama: "Administrator Puskesmas", email: "admin@posyandu.id", role: "admin" },
+      { id: "preview-kader-01", nama: "Siti Aminah", email: "siti@posyandu.id", role: "kader" }
+    ];
+    window.APP_STATE.kunjunganList = [
+      {
+        id: "demo-1",
+        idKunjungan: "KJ-20261204083000",
+        tglKunjungan: new Date().toISOString().slice(0, 10),
+        namaKK: "Budi Santoso",
+        desa: "Desa Sukamaju",
+        posyandu: "Posyandu Melati 1",
+        alamat: "RT 02 / RW 01 Dusun Krajan",
+        latitude: "-7.005100",
+        longitude: "110.438100",
+        jmlBumil: 1, jmlBayi: 0, jmlBalita: 1, jmlRemaja: 0, jmlDewasa: 2, jmlLansia: 1,
+        kondisiList: ["BPJS", "Air Bersih", "Jamban Sehat", "Hipertensi"],
+        kondisiChecklist: "BPJS, Air Bersih, Jamban Sehat, Hipertensi",
+        pemberianEdukasi: "Ya",
+        materiChecklist: "Isi Piringku & Gizi Seimbang, Kepatuhan Obat Hipertensi / DM / TBC",
+        materiLainnya: "",
+        perluRujukan: "Ya",
+        keteranganRujukan: "Kontrol tekanan darah tinggi di Pustu",
+        namaKader: "Siti Aminah",
+        fotoUrl: ""
+      }
+    ];
+    window.APP_STATE.sasaranMap["1_Ibu_Hamil"] = [
+      { id: "s1", idKunjungan: "KJ-20261204083000", tglKunjungan: new Date().toISOString().slice(0, 10), desa: "Desa Sukamaju", posyandu: "Posyandu Melati 1", namaKK: "Budi Santoso", namaSasaran: "Rina Wulandari", nik: "3301015505960001", usia: "28", values: ["Rina Wulandari", "3301015505960001", "28"] }
+    ];
+
+    applyUserSessionUI();
+    document.getElementById('sidebarConnectionBadge').innerHTML = '<i class="bi bi-eye"></i> Pratinjau';
+    window.populateDesaDropdowns();
+    window.renderDynamicFamChecklists();
+    window.renderMasterTables();
+    window.renderDashboard();
+    window.renderCharts();
+    window.renderSebaranMap();
+    window.renderLaporanTable();
+    window.showToast("Masuk dalam Mode Pratinjau UI (Data lokal sementara)", "info");
+  };
+
+  // ---------------------------------------------------------------------------
+  // 3. SEED DATA MASTER OTOMATIS DI FIRESTORE JIKA KOSONG
+  // ---------------------------------------------------------------------------
+  async function ensureInitialMasterData() {
+    if (!db) return;
+    try {
+      const kondisiSnap = await getDocs(publicCol('master_kondisi'));
+      if (kondisiSnap.empty) {
+        const batch = writeBatch(db);
+        const defaults = [
+          { kategori: "Sanitasi", nama_opsi: "BPJS", warna_pin: "#0f766e" },
+          { kategori: "Sanitasi", nama_opsi: "Air Bersih", warna_pin: "#0f766e" },
+          { kategori: "Sanitasi", nama_opsi: "Ventilasi", warna_pin: "#0f766e" },
+          { kategori: "Sanitasi", nama_opsi: "Jamban Sehat", warna_pin: "#0f766e" },
+          { kategori: "Penyakit", nama_opsi: "ODGJ", warna_pin: "#8b5cf6" },
+          { kategori: "Penyakit", nama_opsi: "TBC", warna_pin: "#f59e0b" },
+          { kategori: "Penyakit", nama_opsi: "Diabetes", warna_pin: "#ec4899" },
+          { kategori: "Penyakit", nama_opsi: "Hipertensi", warna_pin: "#ef4444" },
+          { kategori: "Penyakit", nama_opsi: "Jantung", warna_pin: "#3b82f6" },
+          { kategori: "Penyakit", nama_opsi: "Stroke", warna_pin: "#64748b" }
+        ];
+        defaults.forEach(item => {
+          const ref = doc(publicCol('master_kondisi'));
+          batch.set(ref, item);
+        });
+        await batch.commit();
+      }
+    } catch (err) {
+      console.warn("Info seed master:", err);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. REAL-TIME LISTENERS CLOUD FIRESTORE (onSnapshot)
+  // ---------------------------------------------------------------------------
+  function startRealtimeListeners() {
+    if (!db) return;
+    stopRealtimeListeners();
+
+    const unsubDesa = onSnapshot(publicCol('master_desa'), (snap) => {
+      window.APP_STATE.desaList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      window.populateDesaDropdowns();
+      window.renderMasterTables();
+    }, (err) => console.error("Error desa:", err));
+
+    const unsubPos = onSnapshot(publicCol('master_posyandu'), (snap) => {
+      window.APP_STATE.posyanduList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      window.onDesaInputChange();
+      window.renderMasterTables();
+    }, (err) => console.error("Error posyandu:", err));
+
+    const unsubKondisi = onSnapshot(publicCol('master_kondisi'), (snap) => {
+      window.APP_STATE.kondisiList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      window.renderDynamicFamChecklists();
+      window.renderMasterTables();
+      window.renderCharts();
+      window.renderSebaranMap();
+    }, (err) => console.error("Error kondisi:", err));
+
+    const unsubKunjungan = onSnapshot(publicCol('data_keluarga'), (snap) => {
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      list.sort((a, b) => (b.tglKunjungan || '').localeCompare(a.tglKunjungan || ''));
+      window.APP_STATE.kunjunganList = list;
+      window.renderDashboard();
+      window.renderCharts();
+      window.renderSebaranMap();
+      window.renderLaporanTable();
+    }, (err) => console.error("Error data_keluarga:", err));
+
+    Object.keys(window.APP_STATE.sasaranMap).forEach((key) => {
+      const unsubSas = onSnapshot(publicCol('sasaran_' + key), (snap) => {
+        window.APP_STATE.sasaranMap[key] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        window.renderDashboard();
+        window.renderCharts();
+      }, (err) => console.error("Error sasaran " + key + ":", err));
+      window.APP_STATE.unsubscribers.push(unsubSas);
+    });
+
+    const unsubDrive = onSnapshot(publicDoc('app_settings', 'drive_config'), (snap) => {
+      if (snap.exists()) {
+        window.APP_STATE.driveConfig = snap.data();
+      }
+      const badge = document.getElementById('driveStatusBadge');
+      const urlInput = document.getElementById('inputDriveWebhookUrl');
+      const tokenInput = document.getElementById('inputDriveSecretToken');
+      if (urlInput) urlInput.value = window.APP_STATE.driveConfig.webhookUrl || "";
+      if (tokenInput) tokenInput.value = window.APP_STATE.driveConfig.secretToken || "";
+
+      if (window.APP_STATE.driveConfig.webhookUrl) {
+        badge.innerHTML = '<i class="bi bi-google text-success"></i> Drive: Terhubung';
+      } else {
+        badge.innerHTML = '<i class="bi bi-google text-warning"></i> Drive: Belum Diatur';
+      }
+    }, (err) => console.error("Error drive config:", err));
+
+    const unsubUsers = onSnapshot(publicCol('users'), (snap) => {
+      window.APP_STATE.usersList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      window.renderMasterTables();
+    }, (err) => console.error("Error users:", err));
+
+    window.APP_STATE.unsubscribers.push(unsubDesa, unsubPos, unsubKondisi, unsubKunjungan, unsubDrive, unsubUsers);
+    ensureInitialMasterData();
+  }
+
+  function stopRealtimeListeners() {
+    window.APP_STATE.unsubscribers.forEach(fn => { if (typeof fn === 'function') fn(); });
+    window.APP_STATE.unsubscribers = [];
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. AUTENTIKASI FIREBASE (LOGIN SAJA + OTOMATIS ADMIN PERTAMA KALI)
+  // ---------------------------------------------------------------------------
+  if (auth) {
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        window.APP_STATE.isPreviewMode = false;
+        window.APP_STATE.user = user;
+        const userDocRef = publicDoc('users', user.uid);
+        const userSnap = await getDoc(userDocRef);
+
+        if (userSnap.exists()) {
+          window.APP_STATE.profile = userSnap.data();
+        } else {
+          // Cek apakah sudah ada admin di collection users; jika belum ada, akun pertama otomatis 'admin'
+          const allUsersSnap = await getDocs(publicCol('users'));
+          const hasAdmin = allUsersSnap.docs.some(d => d.data().role === 'admin');
+          const assignedRole = hasAdmin ? 'kader' : 'admin';
+
+          const initialProfile = {
+            nama: user.displayName || (user.email ? user.email.split('@')[0] : "Administrator"),
+            email: user.email || "",
+            role: assignedRole,
+            createdAt: serverTimestamp()
+          };
+          await setDoc(userDocRef, initialProfile);
+          window.APP_STATE.profile = initialProfile;
+        }
+
+        applyUserSessionUI();
+        startRealtimeListeners();
+      } else if (!window.APP_STATE.isPreviewMode) {
+        window.APP_STATE.user = null;
+        window.APP_STATE.profile = null;
+        stopRealtimeListeners();
+        document.getElementById('appContainer').style.display = 'none';
+        document.getElementById('authScreen').style.display = 'flex';
+      }
+    });
+
+    (async function checkCustomToken() {
+      if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+        try {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } catch (e) {
+          console.warn("Custom token fallback:", e);
+        }
+      }
+    })();
+  }
+
+  window.handleLoginEmail = async function() {
+    if (!auth) {
+      window.showToast("Konfigurasi Firebase belum diisi. Gunakan Mode Pratinjau UI atau atur Config Firebase.", "warning");
+      return;
+    }
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass = document.getElementById('loginPassword').value;
+    if (!email || !pass) {
+      window.showToast("Email dan password wajib diisi!", "warning");
+      return;
+    }
+    window.showLoading("Memverifikasi akun...");
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      window.hideLoading();
+      window.showToast("Berhasil masuk ke aplikasi!", "success");
+    } catch (err) {
+      window.hideLoading();
+      window.showToast("Gagal masuk: Email atau password salah (" + err.code + ")", "danger");
+    }
+  };
+
+  window.handleLogout = async function() {
+    if (window.APP_STATE.isPreviewMode) {
+      window.APP_STATE.isPreviewMode = false;
+      document.getElementById('appContainer').style.display = 'none';
+      document.getElementById('authScreen').style.display = 'flex';
+      return;
+    }
+    if (auth) await signOut(auth);
+    window.showToast("Anda telah keluar dari aplikasi.", "info");
+  };
+
+  function applyUserSessionUI() {
+    const prof = window.APP_STATE.profile;
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('appContainer').style.display = 'block';
+
+    document.getElementById('sidebarUserName').innerText = prof.nama;
+    document.getElementById('sidebarUserRole').innerText = prof.role;
+    document.getElementById('namaKader').value = prof.nama;
+
+    document.getElementById('ownEmail').value = prof.email;
+    document.getElementById('ownRole').value = prof.role;
+    document.getElementById('ownNama').value = prof.nama;
+
+    const menuMaster = document.getElementById('menuPengaturanMaster');
+    const tabUsersNav = document.getElementById('tabAkunNavItem');
+
+    if (prof.role === 'admin' || prof.role === 'petugas') {
+      menuMaster.style.display = 'flex';
+      tabUsersNav.style.display = (prof.role === 'admin') ? 'block' : 'none';
+    } else {
+      menuMaster.style.display = 'none';
+      tabUsersNav.style.display = 'none';
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 6. MANAJEMEN AKUN OLEH ADMIN (SECONDARY FIREBASE APP INSTANCE)
+  // ---------------------------------------------------------------------------
+  window.handleAdminCreateUser = async function() {
+    const nama = document.getElementById('newAccNama').value.trim();
+    const email = document.getElementById('newAccEmail').value.trim();
+    const password = document.getElementById('newAccPassword').value;
+    const role = document.getElementById('newAccRole').value;
+
+    if (!nama || !email || password.length < 6) {
+      window.showToast("Isi Nama Lengkap, Email, dan Password minimal 6 karakter!", "warning");
+      return;
+    }
+
+    if (window.APP_STATE.isPreviewMode) {
+      window.APP_STATE.usersList.push({
+        id: "preview-" + Date.now(),
+        nama: nama,
+        email: email,
+        role: role
+      });
+      window.renderMasterTables();
+      document.getElementById('newAccNama').value = "";
+      document.getElementById('newAccEmail').value = "";
+      document.getElementById('newAccPassword').value = "";
+      window.showToast("Akun baru ditambahkan (Mode Pratinjau).", "success");
+      return;
+    }
+
+    window.showLoading("Membuat akun pengguna baru...");
+    let secondaryApp = null;
+    try {
+      // Gunakan instance aplikasi kedua agar Admin tetap login di sesi utama
+      const secAppName = "SecondaryCreateUser_" + Date.now();
+      secondaryApp = initializeApp(activeFirebaseConfig, secAppName);
+      const secondaryAuth = getAuth(secondaryApp);
+
+      const cred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+      const newUid = cred.user.uid;
+
+      // Logout dari secondaryAuth saja, sesi utama Admin tetap aman
+      await signOut(secondaryAuth);
+
+      // Simpan profil ke Firestore
+      await setDoc(publicDoc('users', newUid), {
+        nama: nama,
+        email: email,
+        role: role,
+        createdAt: serverTimestamp()
+      });
+
+      document.getElementById('newAccNama').value = "";
+      document.getElementById('newAccEmail').value = "";
+      document.getElementById('newAccPassword').value = "";
+      window.hideLoading();
+      window.showToast("Akun baru berhasil dibuat untuk " + nama + "!", "success");
+    } catch (err) {
+      window.hideLoading();
+      window.showToast("Gagal membuat akun: " + err.message, "danger");
+    }
+  };
+
+  window.openEditUserModal = function(uid, email, nama, role) {
+    document.getElementById('editUserUid').value = uid;
+    document.getElementById('editUserEmail').value = email;
+    document.getElementById('editUserNama').value = nama;
+    document.getElementById('editUserRole').value = role;
+    new bootstrap.Modal(document.getElementById('editUserModal')).show();
+  };
+
+  window.handleSaveEditUser = async function() {
+    const uid = document.getElementById('editUserUid').value;
+    const nama = document.getElementById('editUserNama').value.trim();
+    const role = document.getElementById('editUserRole').value;
+    if (!nama) { window.showToast("Nama tidak boleh kosong!", "warning"); return; }
+
+    const modalEl = document.getElementById('editUserModal');
+    const modalInstance = bootstrap.Modal.getInstance(modalEl);
+    if (modalInstance) modalInstance.hide();
+
+    if (window.APP_STATE.isPreviewMode) {
+      const idx = window.APP_STATE.usersList.findIndex(u => u.id === uid);
+      if (idx >= 0) {
+        window.APP_STATE.usersList[idx].nama = nama;
+        window.APP_STATE.usersList[idx].role = role;
+      }
+      window.renderMasterTables();
+      window.showToast("Profil akun diperbarui.", "success");
+      return;
+    }
+
+    window.showLoading("Menyimpan perubahan akun...");
+    try {
+      await updateDoc(publicDoc('users', uid), { nama: nama, role: role });
+      window.hideLoading();
+      window.showToast("Data akun berhasil diperbarui!", "success");
+    } catch (err) {
+      window.hideLoading();
+      window.showToast("Gagal memperbarui akun: " + err.message, "danger");
+    }
+  };
+
+  window.hapusProfilUser = function(uid, email) {
+    if (window.APP_STATE.user && uid === window.APP_STATE.user.uid) {
+      window.showToast("Anda tidak dapat menghapus akun yang sedang aktif digunakan!", "warning");
+      return;
+    }
+    window.askConfirm("Hapus profil akun " + email + " dari daftar aplikasi?", async () => {
+      if (window.APP_STATE.isPreviewMode) {
+        window.APP_STATE.usersList = window.APP_STATE.usersList.filter(u => u.id !== uid);
+        window.renderMasterTables();
+        window.showToast("Profil akun dihapus.", "success");
+        return;
+      }
+      await deleteDoc(publicDoc('users', uid));
+      window.showToast("Profil akun berhasil dihapus.", "success");
+    });
+  };
+
+  // ---------------------------------------------------------------------------
+  // 7. CRUD DESA & POSYANDU (SATUAN & INPUT BATCH DENGAN ANTI-DUPLIKAT)
+  // ---------------------------------------------------------------------------
+  window.handleSaveDesa = async function() {
+    const id = document.getElementById('editIdDesa').value;
+    const nama = document.getElementById('inputNamaDesa').value.trim();
+    if (!nama) { window.showToast("Nama Desa wajib diisi!", "warning"); return; }
+
+    if (window.APP_STATE.isPreviewMode) {
+      if (id) {
+        const d = window.APP_STATE.desaList.find(x => x.id === id);
+        if (d) d.nama_desa = nama;
+      } else {
+        window.APP_STATE.desaList.push({ id: "DS" + Date.now(), nama_desa: nama });
+      }
+      window.populateDesaDropdowns();
+      window.renderMasterTables();
+      window.resetFormDesa();
+      window.showToast("Desa disimpan (Mode Pratinjau).", "success");
+      return;
+    }
+
+    window.showLoading("Menyimpan Desa...");
+    try {
+      if (id) {
+        await updateDoc(publicDoc('master_desa', id), { nama_desa: nama });
+        const relatedPos = window.APP_STATE.posyanduList.filter(p => p.id_desa === id);
+        for (const p of relatedPos) {
+          await updateDoc(publicDoc('master_posyandu', p.id), { nama_desa: nama });
+        }
+        window.showToast("Data Desa berhasil diperbarui!", "success");
+      } else {
+        await addDoc(publicCol('master_desa'), { nama_desa: nama });
+        window.showToast("Desa baru berhasil ditambahkan!", "success");
+      }
+      window.resetFormDesa();
+    } catch (err) {
+      window.showToast("Error: " + err.message, "danger");
+    }
+    window.hideLoading();
+  };
+
+  window.handleSaveBatchDesa = async function() {
+    const rawText = document.getElementById('batchDesaTextarea').value.trim();
+    if (!rawText) {
+      window.showToast("Masukkan minimal satu nama desa pada kotak Input Batch Desa!", "warning");
+      return;
+    }
+
+    const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+    const existingSet = new Set(window.APP_STATE.desaList.map(d => d.nama_desa.trim().toLowerCase()));
+    const toAdd = [];
+
+    lines.forEach(line => {
+      const key = line.toLowerCase();
+      if (!existingSet.has(key)) {
+        existingSet.add(key);
+        toAdd.push(line);
+      }
+    });
+
+    if (toAdd.length === 0) {
+      window.showToast("Semua nama desa yang dimasukkan sudah ada di database (duplikat dilewati).", "info");
+      return;
+    }
+
+    if (window.APP_STATE.isPreviewMode) {
+      toAdd.forEach((nama, i) => {
+        window.APP_STATE.desaList.push({ id: "DS" + (Date.now() + i), nama_desa: nama });
+      });
+      document.getElementById('batchDesaTextarea').value = "";
+      window.populateDesaDropdowns();
+      window.renderMasterTables();
+      window.showToast(`${toAdd.length} Desa baru berhasil ditambahkan (Mode Pratinjau)!`, "success");
+      return;
+    }
+
+    window.showLoading(`Menyimpan ${toAdd.length} desa baru...`);
+    try {
+      const batch = writeBatch(db);
+      toAdd.forEach(nama => {
+        const ref = doc(publicCol('master_desa'));
+        batch.set(ref, { nama_desa: nama });
+      });
+      await batch.commit();
+      document.getElementById('batchDesaTextarea').value = "";
+      window.hideLoading();
+      window.showToast(`Berhasil menambahkan ${toAdd.length} desa baru! (${lines.length - toAdd.length} duplikat dilewati)`, "success");
+    } catch (err) {
+      window.hideLoading();
+      window.showToast("Gagal batch desa: " + err.message, "danger");
+    }
+  };
+
+  window.hapusDesa = function(id) {
+    window.askConfirm("Hapus data desa ini?", async () => {
+      if (window.APP_STATE.isPreviewMode) {
+        window.APP_STATE.desaList = window.APP_STATE.desaList.filter(d => d.id !== id);
+        window.populateDesaDropdowns();
+        window.renderMasterTables();
+        return;
+      }
+      await deleteDoc(publicDoc('master_desa', id));
+      window.showToast("Desa berhasil dihapus.", "success");
+    });
+  };
+
+  window.handleSavePosyandu = async function() {
+    const id = document.getElementById('editIdPosyandu').value;
+    const rawDesa = document.getElementById('selectDesaForPosyandu').value;
+    const namaPos = document.getElementById('inputNamaPosyandu').value.trim();
+    if (!rawDesa || !namaPos) { window.showToast("Pilih Desa dan isi Nama Posyandu!", "warning"); return; }
+
+    const [idDesa, namaDesa] = rawDesa.split("|");
+
+    if (window.APP_STATE.isPreviewMode) {
+      if (id) {
+        const p = window.APP_STATE.posyanduList.find(x => x.id === id);
+        if (p) { p.id_desa = idDesa; p.nama_desa = namaDesa; p.nama_posyandu = namaPos; }
+      } else {
+        window.APP_STATE.posyanduList.push({ id: "PS" + Date.now(), id_desa: idDesa, nama_desa: namaDesa, nama_posyandu: namaPos });
+      }
+      window.onDesaInputChange();
+      window.renderMasterTables();
+      window.resetFormPosyandu();
+      window.showToast("Posyandu disimpan (Mode Pratinjau).", "success");
+      return;
+    }
+
+    window.showLoading("Menyimpan Posyandu...");
+    try {
+      if (id) {
+        await updateDoc(publicDoc('master_posyandu', id), {
+          id_desa: idDesa,
+          nama_desa: namaDesa,
+          nama_posyandu: namaPos
+        });
+        window.showToast("Data Posyandu diperbarui!", "success");
+      } else {
+        await addDoc(publicCol('master_posyandu'), {
+          id_desa: idDesa,
+          nama_desa: namaDesa,
+          nama_posyandu: namaPos
+        });
+        window.showToast("Posyandu baru ditambahkan!", "success");
+      }
+      window.resetFormPosyandu();
+    } catch (err) {
+      window.showToast("Error: " + err.message, "danger");
+    }
+    window.hideLoading();
+  };
+
+  window.handleSaveBatchPosyandu = async function() {
+    const rawText = document.getElementById('batchPosyanduTextarea').value.trim();
+    if (!rawText) {
+      window.showToast("Masukkan minimal satu baris data posyandu!", "warning");
+      return;
+    }
+
+    const selectedDropdownDesa = document.getElementById('selectDesaForPosyandu').value;
+    const desaMapByLower = {};
+    window.APP_STATE.desaList.forEach(d => {
+      desaMapByLower[d.nama_desa.trim().toLowerCase()] = d;
+    });
+
+    const existingPairs = new Set(
+      window.APP_STATE.posyanduList.map(p => `${p.nama_desa.trim().toLowerCase()}|${p.nama_posyandu.trim().toLowerCase()}`)
+    );
+
+    const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+    const itemsToAdd = [];
+    let skippedNoDesa = 0;
+    let skippedDuplicate = 0;
+
+    lines.forEach(line => {
+      let desaObj = null;
+      let namaPos = "";
+
+      // Cek apakah baris menggunakan pemisah Tab (copy dari Excel) atau Koma/Titik Koma
+      let parts = null;
+      if (line.includes("\t")) parts = line.split("\t");
+      else if (line.includes(",")) parts = line.split(",");
+      else if (line.includes(";")) parts = line.split(";");
+
+      if (parts && parts.length >= 2) {
+        const desaNameRaw = parts[0].trim();
+        namaPos = parts.slice(1).join(" ").trim();
+        desaObj = desaMapByLower[desaNameRaw.toLowerCase()] || null;
+      } else {
+        namaPos = line;
+        if (selectedDropdownDesa) {
+          const [idD, namaD] = selectedDropdownDesa.split("|");
+          desaObj = { id: idD, nama_desa: namaD };
+        }
+      }
+
+      if (!desaObj || !namaPos) {
+        skippedNoDesa++;
+        return;
+      }
+
+      const pairKey = `${desaObj.nama_desa.trim().toLowerCase()}|${namaPos.toLowerCase()}`;
+      if (existingPairs.has(pairKey)) {
+        skippedDuplicate++;
+        return;
+      }
+
+      existingPairs.add(pairKey);
+      itemsToAdd.push({
+        id_desa: desaObj.id,
+        nama_desa: desaObj.nama_desa,
+        nama_posyandu: namaPos
+      });
+    });
+
+    if (itemsToAdd.length === 0) {
+      window.showToast(`Tidak ada posyandu baru ditambahkan (Duplikat: ${skippedDuplicate}, Desa tidak ditemukan/belum dipilih: ${skippedNoDesa}).`, "warning");
+      return;
+    }
+
+    if (window.APP_STATE.isPreviewMode) {
+      itemsToAdd.forEach((it, idx) => {
+        window.APP_STATE.posyanduList.push({ id: "PS" + (Date.now() + idx), ...it });
+      });
+      document.getElementById('batchPosyanduTextarea').value = "";
+      window.onDesaInputChange();
+      window.renderMasterTables();
+      window.showToast(`${itemsToAdd.length} Posyandu berhasil ditambahkan!`, "success");
+      return;
+    }
+
+    window.showLoading(`Menyimpan ${itemsToAdd.length} posyandu baru...`);
+    try {
+      const batch = writeBatch(db);
+      itemsToAdd.forEach(it => {
+        const ref = doc(publicCol('master_posyandu'));
+        batch.set(ref, it);
+      });
+      await batch.commit();
+      document.getElementById('batchPosyanduTextarea').value = "";
+      window.hideLoading();
+      window.showToast(`Berhasil menambahkan ${itemsToAdd.length} posyandu! (Duplikat: ${skippedDuplicate}, Desa tak cocok: ${skippedNoDesa})`, "success");
+    } catch (err) {
+      window.hideLoading();
+      window.showToast("Gagal batch posyandu: " + err.message, "danger");
+    }
+  };
+
+  window.hapusPosyandu = function(id) {
+    window.askConfirm("Hapus posyandu ini?", async () => {
+      if (window.APP_STATE.isPreviewMode) {
+        window.APP_STATE.posyanduList = window.APP_STATE.posyanduList.filter(p => p.id !== id);
+        window.onDesaInputChange();
+        window.renderMasterTables();
+        return;
+      }
+      await deleteDoc(publicDoc('master_posyandu', id));
+      window.showToast("Posyandu berhasil dihapus.", "success");
+    });
+  };
+
+  window.handleSaveKondisi = async function() {
+    const id = document.getElementById('editIdKondisi').value;
+    const kategori = document.getElementById('selectKategoriKondisi').value;
+    const namaOpsi = document.getElementById('inputNamaKondisi').value.trim();
+    const warnaPin = document.getElementById('inputWarnaKondisi').value;
+
+    if (!namaOpsi) { window.showToast("Nama Opsi wajib diisi!", "warning"); return; }
+
+    if (window.APP_STATE.isPreviewMode) {
+      if (id) {
+        const k = window.APP_STATE.kondisiList.find(x => x.id === id);
+        if (k) { k.kategori = kategori; k.nama_opsi = namaOpsi; k.warna_pin = warnaPin; }
+      } else {
+        window.APP_STATE.kondisiList.push({ id: "KND" + Date.now(), kategori, nama_opsi: namaOpsi, warna_pin: warnaPin });
+      }
+      window.renderDynamicFamChecklists();
+      window.renderMasterTables();
+      window.resetFormKondisi();
+      window.showToast("Opsi kondisi disimpan (Mode Pratinjau).", "success");
+      return;
+    }
+
+    window.showLoading("Menyimpan opsi kondisi...");
+    try {
+      if (id) {
+        await updateDoc(publicDoc('master_kondisi', id), { kategori, nama_opsi: namaOpsi, warna_pin: warnaPin });
+        window.showToast("Opsi kondisi diperbarui!", "success");
+      } else {
+        await addDoc(publicCol('master_kondisi'), { kategori, nama_opsi: namaOpsi, warna_pin: warnaPin });
+        window.showToast("Opsi kondisi baru ditambahkan!", "success");
+      }
+      window.resetFormKondisi();
+    } catch (err) {
+      window.showToast("Error: " + err.message, "danger");
+    }
+    window.hideLoading();
+  };
+
+  window.hapusKondisi = function(id) {
+    window.askConfirm("Hapus opsi kondisi ini?", async () => {
+      if (window.APP_STATE.isPreviewMode) {
+        window.APP_STATE.kondisiList = window.APP_STATE.kondisiList.filter(k => k.id !== id);
+        window.renderDynamicFamChecklists();
+        window.renderMasterTables();
+        return;
+      }
+      await deleteDoc(publicDoc('master_kondisi', id));
+      window.showToast("Opsi kondisi berhasil dihapus.", "success");
+    });
+  };
+
+  window.handleSaveDriveConfig = async function() {
+    const webhookUrl = document.getElementById('inputDriveWebhookUrl').value.trim();
+    const secretToken = document.getElementById('inputDriveSecretToken').value.trim();
+
+    if (window.APP_STATE.isPreviewMode) {
+      window.APP_STATE.driveConfig = { webhookUrl, secretToken };
+      document.getElementById('driveStatusBadge').innerHTML = webhookUrl
+        ? '<i class="bi bi-google text-success"></i> Drive: Terhubung'
+        : '<i class="bi bi-google text-warning"></i> Drive: Belum Diatur';
+      window.showToast("Konfigurasi Drive disimpan (Mode Pratinjau).", "success");
+      return;
+    }
+
+    window.showLoading("Menyimpan konfigurasi Google Drive...");
+    try {
+      await setDoc(publicDoc('app_settings', 'drive_config'), {
+        webhookUrl,
+        secretToken,
+        updatedAt: serverTimestamp()
+      });
+      window.showToast("Konfigurasi Google Drive berhasil disimpan!", "success");
+    } catch (err) {
+      window.showToast("Gagal menyimpan: " + err.message, "danger");
+    }
+    window.hideLoading();
+  };
+
+  window.handleUpdateOwnProfile = async function() {
+    const newNama = document.getElementById('ownNama').value.trim();
+    const newPass = document.getElementById('ownNewPassword').value;
+
+    if (!newNama) { window.showToast("Nama Lengkap tidak boleh kosong!", "warning"); return; }
+    if (newPass && newPass.length < 6) {
+      window.showToast("Password baru minimal 6 karakter!", "warning");
+      return;
+    }
+
+    if (window.APP_STATE.isPreviewMode) {
+      window.APP_STATE.profile.nama = newNama;
+      applyUserSessionUI();
+      document.getElementById('ownNewPassword').value = "";
+      window.showToast("Profil diperbarui (Mode Pratinjau).", "success");
+      return;
+    }
+
+    window.showLoading("Menyimpan perubahan profil...");
+    try {
+      await updateDoc(publicDoc('users', window.APP_STATE.user.uid), { nama: newNama });
+      if (newPass) {
+        await updatePassword(auth.currentUser, newPass);
+      }
+      window.APP_STATE.profile.nama = newNama;
+      applyUserSessionUI();
+      document.getElementById('ownNewPassword').value = "";
+      window.hideLoading();
+      window.showToast("Profil & keamanan akun berhasil diperbarui!", "success");
+    } catch (err) {
+      window.hideLoading();
+      window.showToast("Gagal memperbarui profil: " + err.message, "danger");
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // 8. UPLOAD FOTO KE GOOGLE DRIVE WEBHOOK & SIMPAN KUNJUNGAN KE FIRESTORE
+  // ---------------------------------------------------------------------------
+  async function uploadPhotoToDriveWebhook(base64Data, fileName) {
+    const cfg = window.APP_STATE.driveConfig;
+    if (!cfg || !cfg.webhookUrl) return "";
+
+    const response = await fetch(cfg.webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        token: cfg.secretToken || "",
+        fileName: fileName,
+        base64Data: base64Data
+      })
+    });
+
+    const result = await response.json();
+    if (result.status === "success") {
+      return result.fileUrl;
+    } else {
+      throw new Error(result.message || "Gagal mengunggah foto ke Google Drive");
+    }
+  }
+
+  window.handleFormSubmit = async function() {
+    const tglKunjungan = document.getElementById('tglKunjungan').value;
+    const namaKK = document.getElementById('namaKK').value.trim();
+    const desa = document.getElementById('selectDesaInput').value;
+    const posyandu = document.getElementById('selectPosyanduInput').value;
+    const alamat = document.getElementById('alamat').value.trim();
+
+    if (!tglKunjungan || !namaKK || !desa || !posyandu || !alamat) {
+      window.showToast("Harap lengkapi 5 data wajib (Tanggal, Nama KK, Desa, Posyandu, Alamat)!", "warning");
+      return;
+    }
+
+    const idKunjungan = "KJ-" + new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
+    window.showLoading(window.SELECTED_FOTO_BASE64 ? "Mengunggah foto ke Google Drive & menyimpan data..." : "Menyimpan data kunjungan...");
+
+    try {
+      let fotoUrl = "";
+      if (window.SELECTED_FOTO_BASE64) {
+        if (!window.APP_STATE.driveConfig.webhookUrl) {
+          window.showToast("URL Google Drive belum diatur di Pengaturan Master. Data tetap disimpan tanpa link Drive.", "info");
+        } else {
+          const safeKK = namaKK.replace(/[^a-zA-Z0-9]/g, "_");
+          fotoUrl = await uploadPhotoToDriveWebhook(window.SELECTED_FOTO_BASE64, `${idKunjungan}_${safeKK}.jpg`);
+        }
+      }
+
+      const checkedKondisi = [];
+      document.querySelectorAll('.fam-dynamic-chk:checked').forEach(chk => checkedKondisi.push(chk.value));
+
+      const selectedTopics = [];
+      document.querySelectorAll('.edu-topic-chk:checked').forEach(chk => selectedTopics.push(chk.value));
+
+      const docData = {
+        idKunjungan,
+        tglKunjungan,
+        namaKK,
+        desa,
+        posyandu,
+        alamat,
+        latitude: document.getElementById('latitude').value,
+        longitude: document.getElementById('longitude').value,
+        jmlBumil: parseInt(document.getElementById('jmlBumil').value) || 0,
+        jmlBayi: parseInt(document.getElementById('jmlBayi').value) || 0,
+        jmlBalita: parseInt(document.getElementById('jmlBalita').value) || 0,
+        jmlRemaja: parseInt(document.getElementById('jmlRemaja').value) || 0,
+        jmlDewasa: parseInt(document.getElementById('jmlDewasa').value) || 0,
+        jmlLansia: parseInt(document.getElementById('jmlLansia').value) || 0,
+        kondisiList: checkedKondisi,
+        kondisiChecklist: checkedKondisi.join(", "),
+        pemberianEdukasi: document.getElementById('pemberianEdukasi').checked ? "Ya" : "Tidak",
+        materiChecklist: selectedTopics.join(", "),
+        materiLainnya: document.getElementById('materiLainnya').value.trim(),
+        perluRujukan: document.getElementById('perluRujukan').checked ? "Ya" : "Tidak",
+        keteranganRujukan: document.getElementById('keteranganRujukan').value.trim(),
+        namaKader: window.APP_STATE.profile ? window.APP_STATE.profile.nama : document.getElementById('namaKader').value,
+        uidKader: window.APP_STATE.user ? window.APP_STATE.user.uid : "",
+        fotoUrl: fotoUrl || (window.APP_STATE.isPreviewMode && window.SELECTED_FOTO_BASE64 ? window.SELECTED_FOTO_BASE64 : "")
+      };
+
+      const cards = document.querySelectorAll('.sasaran-card');
+      const sasaranToSave = [];
+
+      cards.forEach(card => {
+        const sheetName = card.getAttribute('data-sheet');
+        const inputs = card.querySelectorAll('.sasaran-input');
+        const values = [];
+        inputs.forEach(inp => {
+          values.push(inp.type === 'checkbox' ? (inp.checked ? "Ya" : "Tidak") : inp.value);
+        });
+        sasaranToSave.push({
+          sheetName,
+          data: {
+            idKunjungan,
+            tglKunjungan,
+            desa,
+            posyandu,
+            namaKK,
+            namaSasaran: values[0] || "-",
+            nik: values[1] || "",
+            usia: values[2] || "",
+            values
+          }
+        });
+      });
+
+      if (window.APP_STATE.isPreviewMode) {
+        window.APP_STATE.kunjunganList.unshift({ id: "local-" + Date.now(), ...docData });
+        sasaranToSave.forEach(s => {
+          window.APP_STATE.sasaranMap[s.sheetName].push({ id: "sas-" + Date.now(), ...s.data });
+        });
+        window.renderDashboard();
+        window.renderCharts();
+        window.renderSebaranMap();
+        window.renderLaporanTable();
+      } else {
+        docData.createdAt = serverTimestamp();
+        await addDoc(publicCol('data_keluarga'), docData);
+        for (const s of sasaranToSave) {
+          s.data.createdAt = serverTimestamp();
+          await addDoc(publicCol('sasaran_' + s.sheetName), s.data);
+        }
+      }
+
+      window.hideLoading();
+      window.showToast("Data kunjungan berhasil disimpan! (" + idKunjungan + ")", "success");
+
+      // Reset form
+      document.getElementById('namaKK').value = '';
+      document.getElementById('alamat').value = '';
+      document.getElementById('latitude').value = '';
+      document.getElementById('longitude').value = '';
+      ['jmlBumil','jmlBayi','jmlBalita','jmlRemaja','jmlDewasa','jmlLansia'].forEach(id => document.getElementById(id).value = 0);
+      document.querySelectorAll('.fam-dynamic-chk').forEach(c => c.checked = false);
+      document.querySelectorAll('.edu-topic-chk').forEach(c => c.checked = false);
+      document.getElementById('materiLainnya').value = '';
+      document.getElementById('perluRujukan').checked = false;
+      document.getElementById('keteranganRujukan').value = '';
+      document.getElementById('daftarSasaranContainer').innerHTML = '';
+      window.hapusFotoPilihan();
+    } catch (err) {
+      window.hideLoading();
+      window.showToast("Gagal menyimpan: " + err.message, "danger");
+    }
+  };
+</script>
+
+<!-- ========================================================================= -->
+<!-- LOGIKA UI, PETA LEAFLET, GRAFIK CHART.JS & EXPORT EXCEL                   -->
+<!-- ========================================================================= -->
+<script>
+  let pickerMap = null;
+  let pickerMarker = null;
+  let sebaranMap = null;
+  let sebaranLayerGroup = null;
+  let chartInstances = {};
+  window.SELECTED_FOTO_BASE64 = "";
+
+  window.showToast = function(msg, type = "info") {
+    const area = document.getElementById('toastArea');
+    const id = 'toast_' + Date.now() + Math.floor(Math.random() * 100);
+    const bgClass = type === 'success' ? 'bg-success text-white'
+                  : type === 'danger' ? 'bg-danger text-white'
+                  : type === 'warning' ? 'bg-warning text-dark'
+                  : 'bg-dark text-white';
+    const html = `
+      <div id="${id}" class="toast align-items-center ${bgClass} border-0 shadow mb-2 show" role="alert">
+        <div class="d-flex">
+          <div class="toast-body fw-semibold small">${msg}</div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" onclick="document.getElementById('${id}').remove()"></button>
+        </div>
+      </div>`;
+    area.insertAdjacentHTML('beforeend', html);
+    setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }, 4500);
+  };
+
+  window.askConfirm = function(message, onConfirmCallback) {
+    document.getElementById('confirmModalMessage').innerText = message;
+    const modalEl = document.getElementById('confirmModal');
+    const modal = new bootstrap.Modal(modalEl);
+    const yesBtn = document.getElementById('confirmModalYesBtn');
+    yesBtn.onclick = function() {
+      modal.hide();
+      onConfirmCallback();
+    };
+    modal.show();
+  };
+
+  window.showLoading = function(text) {
+    document.getElementById('loadingText').innerText = text || "Memproses data...";
+    document.getElementById('loadingOverlay').style.display = 'flex';
+  };
+  window.hideLoading = function() {
+    document.getElementById('loadingOverlay').style.display = 'none';
+  };
+
+  // Kompresi Foto
+  function handleFotoSelect(event) {
+    const file = event.target.files[0];
+    if (!file) { hapusFotoPilihan(); return; }
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 1024;
+        let width = img.width;
+        let height = img.height;
+        if (width > MAX_WIDTH) {
+          height = Math.round((height * MAX_WIDTH) / width);
+          width = MAX_WIDTH;
+        }
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        window.SELECTED_FOTO_BASE64 = canvas.toDataURL('image/jpeg', 0.75);
+        document.getElementById('fotoPreviewImg').src = window.SELECTED_FOTO_BASE64;
+        document.getElementById('fotoPreviewWrapper').style.display = 'block';
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  window.hapusFotoPilihan = function() {
+    window.SELECTED_FOTO_BASE64 = "";
+    document.getElementById('fotoKunjunganInput').value = "";
+    document.getElementById('fotoPreviewImg').src = "";
+    document.getElementById('fotoPreviewWrapper').style.display = 'none';
+  };
+
+  // Navigasi Halaman
+  const PAGE_TITLES = {
+    dashboard: "Dashboard Kunjungan Rumah",
+    input: "Input Kunjungan Rumah Kader",
+    grafik: "Grafik & Analisis Kesehatan Keluarga",
+    peta: "Peta Sebaran Lokasi Kunjungan",
+    laporan: "Laporan & Export Excel",
+    pengaturan: "Pengaturan Master Data & Integrasi",
+    akun: "Pengaturan Akun Saya"
+  };
+
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('show');
+    document.getElementById('sidebarBackdrop').classList.toggle('show');
+  }
+
+  function switchPage(pageId, btnEl) {
+    document.querySelectorAll('.page-view').forEach(el => el.classList.remove('active'));
+    document.getElementById('page-' + pageId).classList.add('active');
+
+    document.querySelectorAll('.nav-item-btn').forEach(btn => btn.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+
+    document.getElementById('pageHeaderTitle').innerText = PAGE_TITLES[pageId] || "";
+
+    if (window.innerWidth < 992) {
+      document.getElementById('sidebar').classList.remove('show');
+      document.getElementById('sidebarBackdrop').classList.remove('show');
+    }
+
+    if (pageId === 'input') {
+      setTimeout(() => { initPickerMap(); pickerMap.invalidateSize(); }, 200);
+    } else if (pageId === 'peta') {
+      setTimeout(() => { renderSebaranMap(); sebaranMap.invalidateSize(); }, 200);
+    } else if (pageId === 'grafik') {
+      renderCharts();
+    } else if (pageId === 'laporan') {
+      renderLaporanTable();
+    } else if (pageId === 'pengaturan') {
+      renderMasterTables();
+    }
+  }
+
+  // Render Checklist Dinamis
+  window.renderDynamicFamChecklists = function() {
+    const kondisiList = (window.APP_STATE && window.APP_STATE.kondisiList) || [];
+    const famContainer = document.getElementById('famChecklistContainer');
+
+    if (kondisiList.length === 0) {
+      famContainer.innerHTML = '<div class="col-12 text-muted small">Belum ada opsi kondisi. Admin dapat menambahkannya di Pengaturan Master.</div>';
+      return;
+    }
+
+    famContainer.innerHTML = kondisiList.map((item, idx) => {
+      const uid = 'fam_knd_' + idx;
+      const badgeCat = item.kategori === 'Penyakit'
+        ? '<span class="badge bg-danger bg-opacity-10 text-danger ms-auto" style="font-size:0.68rem;">Penyakit</span>'
+        : '<span class="badge bg-success bg-opacity-10 text-success ms-auto" style="font-size:0.68rem;">Sanitasi</span>';
+      return `<div class="col-6 col-md-3">
+        <div class="chk-box" onclick="toggleChk('${uid}')">
+          <input type="checkbox" id="${uid}" class="fam-dynamic-chk" value="${item.nama_opsi}" onclick="event.stopPropagation()">
+          <label for="${uid}" onclick="event.stopPropagation()">${item.nama_opsi}</label>
+          ${badgeCat}
+        </div>
+      </div>`;
+    }).join('');
+
+    const filterPeta = document.getElementById('filterStatusPeta');
+    const curFilter = filterPeta.value;
+    let optHtml = '<option value="">Semua Status &amp; Penyakit</option>' +
+      '<option value="NORMAL">Kunjungan Normal (Sehat)</option>' +
+      '<option value="RUJUKAN">Perlu Rujukan Nakes</option>';
+    kondisiList.filter(r => r.kategori === 'Penyakit').forEach(r => {
+      optHtml += `<option value="${r.nama_opsi}">Riwayat ${r.nama_opsi}</option>`;
+    });
+    filterPeta.innerHTML = optHtml;
+    filterPeta.value = curFilter;
+
+    const legendContainer = document.getElementById('petaLegendContainer');
+    let legendHtml = '<div class="fw-bold text-dark">Keterangan Titik:</div>' +
+      '<span class="d-inline-flex align-items-center gap-1"><span style="width:13px; height:13px; border-radius:50%; background:#0f766e; display:inline-block;"></span> Normal</span>';
+    kondisiList.filter(r => r.kategori === 'Penyakit').forEach(r => {
+      legendHtml += `<span class="d-inline-flex align-items-center gap-1"><span style="width:13px; height:13px; border-radius:50%; background:${r.warna_pin || '#ef4444'}; display:inline-block;"></span> ${r.nama_opsi}</span>`;
+    });
+    legendHtml += '<span class="d-inline-flex align-items-center gap-1 text-danger fw-semibold"><span style="width:15px; height:15px; border-radius:50%; background:#fff; border:3px solid #dc2626; display:inline-block;"></span> Tepi Merah = Perlu Rujukan</span>';
+    legendContainer.innerHTML = legendHtml;
+  };
+
+  // Dropdown Bertingkat Desa -> Posyandu
+  window.populateDesaDropdowns = function() {
+    const desaList = (window.APP_STATE && window.APP_STATE.desaList) || [];
+
+    const selInput = document.getElementById('selectDesaInput');
+    const curInputVal = selInput.value;
+    selInput.innerHTML = '<option value="">-- Pilih Desa --</option>';
+    desaList.forEach(d => {
+      selInput.innerHTML += `<option value="${d.nama_desa}">${d.nama_desa}</option>`;
+    });
+    selInput.value = curInputVal;
+    onDesaInputChange();
+
+    const selMasterPos = document.getElementById('selectDesaForPosyandu');
+    if (selMasterPos) {
+      selMasterPos.innerHTML = '<option value="">-- Pilih Desa Induk --</option>';
+      desaList.forEach(d => {
+        selMasterPos.innerHTML += `<option value="${d.id}|${d.nama_desa}">${d.nama_desa}</option>`;
+      });
+    }
+
+    ['filterDesaPeta', 'filterDesaLaporan'].forEach(fid => {
+      const el = document.getElementById(fid);
+      const cur = el.value;
+      el.innerHTML = '<option value="">Semua Desa</option>';
+      desaList.forEach(d => {
+        el.innerHTML += `<option value="${d.nama_desa}">${d.nama_desa}</option>`;
+      });
+      el.value = cur;
+    });
+  };
+
+  window.onDesaInputChange = function() {
+    const selectedDesa = document.getElementById('selectDesaInput').value;
+    const selPosyandu = document.getElementById('selectPosyanduInput');
+    const posList = (window.APP_STATE && window.APP_STATE.posyanduList) || [];
+
+    if (!selectedDesa) {
+      selPosyandu.innerHTML = '<option value="">-- Pilih Desa Terlebih Dahulu --</option>';
+      selPosyandu.disabled = true;
+      return;
+    }
+
+    const filteredPos = posList.filter(p => (p.nama_desa || '').trim().toLowerCase() === selectedDesa.trim().toLowerCase());
+    selPosyandu.disabled = false;
+
+    if (filteredPos.length === 0) {
+      selPosyandu.innerHTML = '<option value="">(Belum ada Posyandu di desa ini)</option>';
+    } else {
+      selPosyandu.innerHTML = '<option value="">-- Pilih Posyandu --</option>';
+      filteredPos.forEach(p => {
+        selPosyandu.innerHTML += `<option value="${p.nama_posyandu}">${p.nama_posyandu}</option>`;
+      });
+    }
+  };
+
+  // Render Tabel Master
+  window.renderMasterTables = function() {
+    const desaList = (window.APP_STATE && window.APP_STATE.desaList) || [];
+    document.getElementById('tableMasterDesa').innerHTML = desaList.map(r => `
+      <tr>
+        <td><code>${r.id.slice(0, 8)}...</code></td>
+        <td class="fw-semibold">${r.nama_desa}</td>
+        <td>
+          <button type="button" class="btn btn-sm btn-warning me-1" onclick="editDesa('${r.id}', '${r.nama_desa.replace(/'/g, "\\'")}')"><i class="bi bi-pencil"></i></button>
+          <button type="button" class="btn btn-sm btn-danger" onclick="hapusDesa('${r.id}')"><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>`).join('') || '<tr><td colspan="3" class="text-center text-muted">Belum ada data desa.</td></tr>';
+
+    const posList = (window.APP_STATE && window.APP_STATE.posyanduList) || [];
+    document.getElementById('tableMasterPosyandu').innerHTML = posList.map(r => `
+      <tr>
+        <td><code>${r.id.slice(0, 8)}...</code></td>
+        <td><span class="badge bg-info text-dark">${r.nama_desa}</span></td>
+        <td class="fw-semibold">${r.nama_posyandu}</td>
+        <td>
+          <button type="button" class="btn btn-sm btn-warning me-1" onclick="editPosyandu('${r.id}', '${r.id_desa}|${r.nama_desa.replace(/'/g, "\\'")}', '${r.nama_posyandu.replace(/'/g, "\\'")}')"><i class="bi bi-pencil"></i></button>
+          <button type="button" class="btn btn-sm btn-danger" onclick="hapusPosyandu('${r.id}')"><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>`).join('') || '<tr><td colspan="4" class="text-center text-muted">Belum ada data posyandu.</td></tr>';
+
+    const kondisiList = (window.APP_STATE && window.APP_STATE.kondisiList) || [];
+    document.getElementById('tableMasterKondisi').innerHTML = kondisiList.map(r => {
+      const catBadge = r.kategori === 'Penyakit' ? '<span class="badge bg-danger">Penyakit</span>' : '<span class="badge bg-success">Sanitasi</span>';
+      return `<tr>
+        <td><code>${r.id.slice(0, 8)}...</code></td>
+        <td>${catBadge}</td>
+        <td class="fw-semibold">${r.nama_opsi}</td>
+        <td><span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:${r.warna_pin || '#0f766e'};border:1px solid #ccc;"></span></td>
+        <td>
+          <button type="button" class="btn btn-sm btn-warning me-1" onclick="editKondisi('${r.id}', '${r.kategori}', '${r.nama_opsi.replace(/'/g, "\\'")}', '${r.warna_pin || '#0f766e'}')"><i class="bi bi-pencil"></i></button>
+          <button type="button" class="btn btn-sm btn-danger" onclick="hapusKondisi('${r.id}')"><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="5" class="text-center text-muted">Belum ada opsi kondisi.</td></tr>';
+
+    if (window.APP_STATE && window.APP_STATE.profile && window.APP_STATE.profile.role === 'admin') {
+      const usersList = window.APP_STATE.usersList || [];
+      document.getElementById('tableMasterUsers').innerHTML = usersList.map(u => `
+        <tr>
+          <td class="fw-semibold">${u.nama || '-'}</td>
+          <td>${u.email || '-'}</td>
+          <td><span class="badge bg-secondary text-uppercase">${u.role || 'kader'}</span></td>
+          <td>
+            <button type="button" class="btn btn-sm btn-warning me-1" onclick="openEditUserModal('${u.id}', '${(u.email || '').replace(/'/g, "\\'")}', '${(u.nama || '').replace(/'/g, "\\'")}', '${u.role || 'kader'}')"><i class="bi bi-pencil"></i></button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="hapusProfilUser('${u.id}', '${(u.email || '').replace(/'/g, "\\'")}')"><i class="bi bi-trash"></i></button>
+          </td>
+        </tr>`).join('') || '<tr><td colspan="4" class="text-center text-muted">Belum ada pengguna terdaftar.</td></tr>';
+    }
+  };
+
+  function editDesa(id, nama) {
+    document.getElementById('editIdDesa').value = id;
+    document.getElementById('inputNamaDesa').value = nama;
+    document.getElementById('btnSaveDesa').innerText = "Update Desa";
+  }
+  window.resetFormDesa = function() {
+    document.getElementById('editIdDesa').value = "";
+    document.getElementById('inputNamaDesa').value = "";
+    document.getElementById('btnSaveDesa').innerText = "Simpan Desa";
+  };
+
+  function editPosyandu(id, desaCombo, namaPos) {
+    document.getElementById('editIdPosyandu').value = id;
+    document.getElementById('selectDesaForPosyandu').value = desaCombo;
+    document.getElementById('inputNamaPosyandu').value = namaPos;
+    document.getElementById('btnSavePosyandu').innerText = "Update";
+  }
+  window.resetFormPosyandu = function() {
+    document.getElementById('editIdPosyandu').value = "";
+    document.getElementById('selectDesaForPosyandu').value = "";
+    document.getElementById('inputNamaPosyandu').value = "";
+    document.getElementById('btnSavePosyandu').innerText = "Simpan";
+  };
+
+  function editKondisi(id, kat, nama, warna) {
+    document.getElementById('editIdKondisi').value = id;
+    document.getElementById('selectKategoriKondisi').value = kat;
+    document.getElementById('inputNamaKondisi').value = nama;
+    document.getElementById('inputWarnaKondisi').value = warna;
+    document.getElementById('btnSaveKondisi').innerText = "Update Opsi";
+  }
+  window.resetFormKondisi = function() {
+    document.getElementById('editIdKondisi').value = "";
+    document.getElementById('selectKategoriKondisi').value = "Sanitasi";
+    document.getElementById('inputNamaKondisi').value = "";
+    document.getElementById('inputWarnaKondisi').value = "#ef4444";
+    document.getElementById('btnSaveKondisi').innerText = "Simpan Opsi";
+  };
+
+  // GPS Picker
+  function initPickerMap() {
+    if (pickerMap) return;
+    pickerMap = L.map('mapPicker').setView([-7.0051, 110.4381], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(pickerMap);
+    pickerMap.on('click', function(e) { setPickerCoords(e.latlng.lat, e.latlng.lng); });
+  }
+  function setPickerCoords(lat, lng) {
+    const fLat = parseFloat(lat).toFixed(6);
+    const fLng = parseFloat(lng).toFixed(6);
+    document.getElementById('latitude').value = fLat;
+    document.getElementById('longitude').value = fLng;
+    if (!pickerMap) initPickerMap();
+    if (pickerMarker) pickerMarker.setLatLng([fLat, fLng]);
+    else pickerMarker = L.marker([fLat, fLng]).addTo(pickerMap);
+    pickerMap.setView([fLat, fLng], 17);
+  }
+  function ambilLokasiGPS() {
+    if (!navigator.geolocation) { window.showToast("Browser/HP Anda tidak mendukung GPS.", "warning"); return; }
+    window.showLoading("Mencari titik koordinat GPS...");
+    navigator.geolocation.getCurrentPosition(
+      function(pos) { window.hideLoading(); setPickerCoords(pos.coords.latitude, pos.coords.longitude); },
+      function(err) { window.hideLoading(); window.showToast("Gagal mengambil GPS: " + err.message, "danger"); },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  // Edukasi & Template 8 Sasaran
+  document.getElementById('tglKunjungan').valueAsDate = new Date();
+
+  const EDU_TOPICS = [
+    "Isi Piringku & Gizi Seimbang",
+    "Tanda Bahaya Bumil / Nifas / Bayi",
+    "Kepatuhan Minum TTD (Bumil/Rematri)",
+    "ASI Eksklusif & MPASI",
+    "Pemantauan Pertumbuhan & Imunisasi",
+    "PHBS, CTPS & Sanitasi Rumah",
+    "Bahaya Merokok & Aktivitas Fisik",
+    "Kepatuhan Obat Hipertensi / DM / TBC",
+    "Skrining & Kesehatan Jiwa",
+    "Ajakan Periksa ke Posyandu / Pustu"
+  ];
+
+  const eduContainer = document.getElementById('eduChecklistContainer');
+  EDU_TOPICS.forEach((topic, i) => {
+    const uid = 'edu_topic_' + i;
+    eduContainer.innerHTML += `<div class="col-6 col-md-4"><div class="chk-box" onclick="toggleChk('${uid}')">
+      <input type="checkbox" id="${uid}" class="edu-topic-chk" value="${topic}" onclick="event.stopPropagation()">
+      <label for="${uid}" onclick="event.stopPropagation()">${topic}</label></div></div>`;
+  });
+
+  function toggleChk(id) {
+    const el = document.getElementById(id);
+    if (el) el.checked = !el.checked;
+  }
+
+  window.SASARAN_TEMPLATES = {
+    "1_Ibu_Hamil": {
+      title: "1. IBU HAMIL", usiaUnit: "TH",
+      fields: [
+        { type: "number", label: "Usia Kehamilan", unit: "Minggu" }, { type: "check", label: "Buku KIA" },
+        { type: "number", label: "Pemeriksaan Kehamilan", unit: "Kali" }, { type: "number", step: "0.1", label: "LILA", unit: "cm" },
+        { type: "check", label: "Minum TTD setiap hari" }, { type: "number", label: "USG berapa kali", unit: "Kali" },
+        { type: "check", label: "Ikut Kelas Ibu Hamil" }, { type: "check", label: "Resiko TBC" },
+        { type: "check", label: "Nyeri Perut" }, { type: "check", label: "Pusing hebat" },
+        { type: "check", label: "Demam >2hr" }, { type: "check", label: "Sulit Tidur" },
+        { type: "check", label: "Keluar cairan" }, { type: "check", label: "Tidak ada gerakan janin" },
+        { type: "check", label: "Jantung berdebar/nyeri dada" }, { type: "check", label: "Sakit saat BAK/Keputihan gatal" },
+        { type: "check", label: "Cek Tekanan darah 1 th terakhir" }, { type: "text", label: "Dimana Cek tekanan darah" },
+        { type: "check", label: "Cek Gula Darah 1 th terakhir" }, { type: "text", label: "Dimana Cek gula darah" },
+        { type: "check", label: "Merokok" }, { type: "check", label: "CTPS" },
+        { type: "check", label: "Isi Piringku Ibu Hamil" }, { type: "check", label: "Olahraga/Senam Hamil" }
+      ]
+    },
+    "2_Ibu_Nifas": {
+      title: "2. IBU NIFAS / MENYUSUI", usiaUnit: "TH",
+      fields: [
+        { type: "date", label: "Tgl Persalinan" }, { type: "number", label: "Anak Ke" }, { type: "check", label: "Buku KIA" },
+        { type: "text", label: "Penolong Persalinan" }, { type: "text", label: "Tempat Persalinan" },
+        { type: "check", label: "Vitamin A" }, { type: "number", label: "Dikunjungi nakes", unit: "Kali" },
+        { type: "text", label: "KB Pasca persalinan" }, { type: "check", label: "Cek Tekanan darah 1 th terakhir" },
+        { type: "text", label: "Dimana Cek tekanan darah" }, { type: "check", label: "Resiko TBC" },
+        { type: "check", label: "Demam" }, { type: "check", label: "Sakit Kepala" }, { type: "check", label: "Pandangan kabur" },
+        { type: "check", label: "Nyeri Ulu Hati" }, { type: "check", label: "Jantung berdebar" },
+        { type: "check", label: "Keluar cairan" }, { type: "check", label: "Nafas pendek" },
+        { type: "check", label: "Cek Gula Darah 1 th terakhir" }, { type: "text", label: "Dimana Cek gula darah" },
+        { type: "check", label: "Payudara bengkak" }, { type: "check", label: "Gangguan BAK" },
+        { type: "check", label: "Area kelamin bengkak" }, { type: "check", label: "Darah Nifas bau" },
+        { type: "check", label: "Perdarahan" }, { type: "check", label: "Keputihan" },
+        { type: "check", label: "Isi Piringku" }, { type: "check", label: "CTPS" }, { type: "check", label: "Olahraga Rutin" }
+      ]
+    },
+    "3_Bayi_0_6_Bln": {
+      title: "3. BAYI 0-6 BULAN", usiaUnit: "BLN",
+      fields: [
+        { type: "check", label: "Buku KIA" }, { type: "check", label: "ASI Eksklusif" },
+        { type: "text", label: "Imunisasi Terakhir" }, { type: "number", label: "Kunjungan Nakes (0-28hari)", unit: "Kali" },
+        { type: "number", step: "0.01", label: "BB Terakhir", unit: "kg" }, { type: "number", step: "0.1", label: "PB Terakhir", unit: "cm" },
+        { type: "number", step: "0.1", label: "LK Terakhir", unit: "cm" }, { type: "number", step: "0.1", label: "LILA Terakhir", unit: "cm" },
+        { type: "check", label: "Demam" }, { type: "check", label: "Diare" }, { type: "check", label: "Dingin" },
+        { type: "check", label: "Kejang" }, { type: "check", label: "Kulit & Mata kuning" }, { type: "check", label: "Lemah" },
+        { type: "check", label: "Merintih terus" }, { type: "check", label: "Muntah2" }, { type: "check", label: "Sesak nafas" },
+        { type: "check", label: "Tali pusat kemerahan" }, { type: "check", label: "Tidak mau menyusu" },
+        { type: "check", label: "Tinja pucat" }, { type: "check", label: "Batuk grok2" }, { type: "check", label: "BAK sedikit" },
+        { type: "check", label: "Warna kulit biru" }, { type: "check", label: "Hisapan bayi lemah" }, { type: "check", label: "BB menurun" }
+      ]
+    },
+    "4_Balita_Apras": {
+      title: "4. BALITA & APRAS >6 BLN - 6 THN", usiaUnit: "BLN",
+      fields: [
+        { type: "check", label: "Buku KIA" }, { type: "date", label: "Terakhir timbang" },
+        { type: "number", step: "0.01", label: "BB Terakhir", unit: "kg" }, { type: "number", step: "0.1", label: "TB Terakhir", unit: "cm" },
+        { type: "number", step: "0.1", label: "LK Terakhir", unit: "cm" }, { type: "number", step: "0.1", label: "LILA Terakhir", unit: "cm" },
+        { type: "check", label: "MPASI" }, { type: "check", label: "Obat Cacing" }, { type: "check", label: "Vitamin A" },
+        { type: "check", label: "PMT Lokal" }, { type: "text", label: "Imunisasi terakhir" },
+        { type: "check", label: "Stunting" }, { type: "check", label: "Gizi Kurang" }, { type: "check", label: "Gizi Buruk" }, { type: "check", label: "BGM" }
+      ]
+    },
+    "5_Remaja": {
+      title: "5. USIA SEKOLAH / REMAJA 7-18 THN", usiaUnit: "THN",
+      fields: [
+        { type: "date", label: "Terakhir menimbang/mengukur" }, { type: "number", step: "0.1", label: "BB Terakhir", unit: "kg" },
+        { type: "number", step: "0.1", label: "TB Terakhir", unit: "cm" }, { type: "number", step: "0.1", label: "LP Terakhir", unit: "cm" },
+        { type: "check", label: "Ada TTD remaja putri" }, { type: "check", label: "Minum TTD 7 hr terakhir" },
+        { type: "check", label: "Cek HB 1 tahun terakhir" }, { type: "text", label: "Hasil Cek HB" },
+        { type: "check", label: "Cek tekanan darah 1 tahun terakhir" }, { type: "text", label: "Hasil Cek Tekanan Darah" },
+        { type: "check", label: "Cek Gula 1 tahun terakhir" }, { type: "text", label: "Hasil Cek Gula" },
+        { type: "check", label: "Merokok" }, { type: "check", label: "Olahraga rutin" }, { type: "check", label: "CTPS" }, { type: "check", label: "Isi Piringku" }
+      ]
+    },
+    "6_Dewasa": {
+      title: "6. USIA DEWASA 18-59 THN", usiaUnit: "THN",
+      fields: [
+        { type: "check", label: "ISI piringku" }, { type: "check", label: "Cek Tekanan darah 1 th terakhir" },
+        { type: "text", label: "Dimana Cek tekanan darah" }, { type: "check", label: "Cek Gula Darah 1 th terakhir" },
+        { type: "text", label: "Dimana Cek gula darah" }, { type: "check", label: "Terdiagnosa Hipertensi" },
+        { type: "check", label: "Minum Obat Rutin (Hipertensi)" }, { type: "check", label: "Terdiagnosa Diabetes" },
+        { type: "check", label: "Minum Obat Rutin (Diabetes)" }, { type: "text", label: "KB yang dipakai" },
+        { type: "check", label: "Merokok" }, { type: "check", label: "Olahraga rutin" }, { type: "check", label: "CTPS" }, { type: "check", label: "Resiko TBC" }
+      ]
+    },
+    "7_Lansia": {
+      title: "7. LANSIA >60 THN", usiaUnit: "THN",
+      fields: [
+        { type: "check", label: "ISI piringku" }, { type: "check", label: "Cek Tekanan darah 1 th terakhir" },
+        { type: "text", label: "Dimana Cek tekanan darah" }, { type: "check", label: "Cek Gula Darah 1 th terakhir" },
+        { type: "text", label: "Dimana Cek gula darah" }, { type: "check", label: "Terdiagnosa Hipertensi" },
+        { type: "check", label: "Minum Obat Rutin (Hipertensi)" }, { type: "check", label: "Terdiagnosa Diabetes" },
+        { type: "check", label: "Minum Obat Rutin (Diabetes)" }, { type: "check", label: "Merokok" },
+        { type: "check", label: "Olahraga rutin" }, { type: "check", label: "CTPS" },
+        { type: "check", label: "Skrining AKS" }, { type: "check", label: "Skrining SKILAS" }, { type: "check", label: "Resiko TBC" }
+      ]
+    },
+    "8_TBC": {
+      title: "8. TBC", usiaUnit: "THN",
+      fields: [
+        { type: "check", label: "Terdiagnosa TBC" }, { type: "date", label: "Pemeriksaan Terakhir" },
+        { type: "check", label: "Ada Obat" }, { type: "check", label: "Sudah diminum 24 jam terakhir" },
+        { type: "text", label: "Nama PMO" }, { type: "check", label: "Merokok" },
+        { type: "check", label: "Olahraga rutin" }, { type: "check", label: "CTPS" }, { type: "check", label: "Isi Piringku" }
+      ]
+    }
+  };
+
+  let sasaranCounter = 0;
+
+  function tambahSasaran() {
+    const jenis = document.getElementById('pilihJenisSasaran').value;
+    const tpl = window.SASARAN_TEMPLATES[jenis];
+    sasaranCounter++;
+    const cardId = 'sasaran_' + sasaranCounter;
+
+    let fieldsHtml = `<div class="row g-2 mb-3 bg-light p-2 rounded border">
+      <div class="col-md-5"><label class="form-label small fw-bold mb-1">NAMA *</label>
+      <input type="text" class="form-control form-control-sm sasaran-input" placeholder="Nama lengkap"></div>
+      <div class="col-md-4"><label class="form-label small fw-bold mb-1">NIK</label>
+      <input type="text" class="form-control form-control-sm sasaran-input" maxlength="16" placeholder="16 digit NIK"></div>
+      <div class="col-md-3"><label class="form-label small fw-bold mb-1">USIA (${tpl.usiaUnit})</label>
+      <div class="input-group input-group-sm"><input type="number" class="form-control sasaran-input" min="0" placeholder="0">
+      <span class="input-group-text">${tpl.usiaUnit}</span></div></div></div><div class="row g-2">`;
+
+    tpl.fields.forEach((f, idx) => {
+      const uid = cardId + '_f_' + idx;
+      if (f.type === 'check') {
+        fieldsHtml += `<div class="col-6 col-md-4"><div class="chk-box" onclick="toggleChk('${uid}')">
+          <input type="checkbox" id="${uid}" class="sasaran-input" onclick="event.stopPropagation()">
+          <label for="${uid}" onclick="event.stopPropagation()">${f.label}</label></div></div>`;
+      } else if (f.type === 'number') {
+        const unitSpan = f.unit ? `<span class="input-group-text">${f.unit}</span>` : '';
+        fieldsHtml += `<div class="col-6 col-md-4"><label class="form-label small mb-1">${f.label}</label>
+          <div class="input-group input-group-sm"><input type="number" step="${f.step || '1'}" class="form-control sasaran-input">${unitSpan}</div></div>`;
+      } else if (f.type === 'date') {
+        fieldsHtml += `<div class="col-6 col-md-4"><label class="form-label small mb-1">${f.label}</label>
+          <input type="date" class="form-control form-control-sm sasaran-input"></div>`;
+      } else {
+        fieldsHtml += `<div class="col-6 col-md-4"><label class="form-label small mb-1">${f.label}</label>
+          <input type="text" class="form-control form-control-sm sasaran-input" placeholder="..."></div>`;
+      }
+    });
+
+    fieldsHtml += '</div>';
+
+    const cardHtml = `<div class="sasaran-card" id="${cardId}" data-sheet="${jenis}">
+      <div class="sasaran-header"><span class="sasaran-badge">${tpl.title}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger rounded-3" onclick="document.getElementById('${cardId}').remove()">Hapus</button></div>
+      ${fieldsHtml}</div>`;
+
+    document.getElementById('daftarSasaranContainer').insertAdjacentHTML('beforeend', cardHtml);
+  }
+
+  // Dashboard Rendering
+  window.renderDashboard = function() {
+    if (!window.APP_STATE) return;
+    const famRows = window.APP_STATE.kunjunganList || [];
+    const sasaranMap = window.APP_STATE.sasaranMap || {};
+
+    const sasaranKeys = [
+      { key: "1_Ibu_Hamil", label: "Ibu Hamil" },
+      { key: "2_Ibu_Nifas", label: "Ibu Nifas" },
+      { key: "3_Bayi_0_6_Bln", label: "Bayi 0-6 Bln" },
+      { key: "4_Balita_Apras", label: "Balita/Apras" },
+      { key: "5_Remaja", label: "Remaja" },
+      { key: "6_Dewasa", label: "Dewasa" },
+      { key: "7_Lansia", label: "Lansia" },
+      { key: "8_TBC", label: "TBC" }
+    ];
+
+    let totalSasaran = 0;
+    let summaryHtml = '';
+    sasaranKeys.forEach(s => {
+      const count = (sasaranMap[s.key] || []).length;
+      totalSasaran += count;
+      summaryHtml += `<div class="col-6 col-md-3"><div class="p-2 border rounded-3 bg-light">
+        <div class="small text-muted">${s.label}</div>
+        <div class="fs-5 fw-bold text-dark">${count}</div></div></div>`;
+    });
+    document.getElementById('sasaranSummaryCards').innerHTML = summaryHtml;
+
+    let totalEdu = 0;
+    let totalRujuk = 0;
+    famRows.forEach(r => {
+      if (r.pemberianEdukasi === "Ya") totalEdu++;
+      if (r.perluRujukan === "Ya") totalRujuk++;
+    });
+
+    document.getElementById('statTotalKK').innerText = famRows.length;
+    document.getElementById('statTotalSasaran').innerText = totalSasaran;
+    document.getElementById('statTotalEdukasi').innerText = totalEdu;
+    document.getElementById('statTotalRujukan').innerText = totalRujuk;
+
+    const tbody = document.getElementById('recentVisitsTable');
+    if (famRows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-3">Belum ada data kunjungan rumah.</td></tr>';
+      return;
+    }
+
+    const recent = famRows.slice(0, 10);
+    tbody.innerHTML = recent.map(r => {
+      const hasGPS = r.latitude && r.longitude;
+      const gpsBadge = hasGPS
+        ? `<a href="https://www.google.com/maps?q=${r.latitude},${r.longitude}" target="_blank" class="badge bg-info text-dark text-decoration-none"><i class="bi bi-geo-alt-fill"></i> Peta</a>`
+        : '<span class="badge bg-light text-muted">-</span>';
+      const fotoBadge = r.fotoUrl
+        ? `<a href="${r.fotoUrl}" target="_blank" class="badge bg-primary text-decoration-none"><i class="bi bi-image"></i> Lihat</a>`
+        : '<span class="badge bg-light text-muted">-</span>';
+      const rujukBadge = r.perluRujukan === "Ya"
+        ? '<span class="badge bg-danger">Ya</span>'
+        : '<span class="badge bg-success">Tidak</span>';
+      return `<tr>
+        <td>${r.tglKunjungan || '-'}</td>
+        <td class="fw-semibold">${r.namaKK || '-'}</td>
+        <td>${r.desa || '-'}</td>
+        <td>${r.posyandu || '-'}</td>
+        <td>${r.alamat || '-'}</td>
+        <td>${gpsBadge}</td>
+        <td>${fotoBadge}</td>
+        <td>${rujukBadge}</td>
+        <td>${r.namaKader || '-'}</td>
+      </tr>`;
+    }).join('');
+  };
+
+  // Grafik Chart.js
+  window.renderCharts = function() {
+    if (!window.APP_STATE) return;
+    const famRows = window.APP_STATE.kunjunganList || [];
+    const kondisiList = window.APP_STATE.kondisiList || [];
+    const sasaranMap = window.APP_STATE.sasaranMap || {};
+
+    const sasaranLabels = ["Bumil", "Bufas", "Bayi", "Balita", "Remaja", "Dewasa", "Lansia", "TBC"];
+    const sasaranKeys = ["1_Ibu_Hamil", "2_Ibu_Nifas", "3_Bayi_0_6_Bln", "4_Balita_Apras", "5_Remaja", "6_Dewasa", "7_Lansia", "8_TBC"];
+    const sasaranCounts = sasaranKeys.map(k => (sasaranMap[k] || []).length);
+
+    createOrUpdateChart('chartSasaran', 'bar', sasaranLabels, [{
+      label: 'Jumlah Individu',
+      data: sasaranCounts,
+      backgroundColor: '#0284c7',
+      borderRadius: 6
+    }]);
+
+    const sanitasiOpts = kondisiList.filter(r => r.kategori === 'Sanitasi');
+    createOrUpdateChart('chartSanitasi', 'bar', sanitasiOpts.map(r => r.nama_opsi), [{
+      label: 'Jumlah Keluarga (KK)',
+      data: sanitasiOpts.map(r => famRows.filter(fr => (fr.kondisiList || []).includes(r.nama_opsi)).length),
+      backgroundColor: '#0f766e',
+      borderRadius: 6
+    }]);
+
+    const penyakitOpts = kondisiList.filter(r => r.kategori === 'Penyakit');
+    createOrUpdateChart('chartPenyakit', 'doughnut', penyakitOpts.map(r => r.nama_opsi), [{
+      data: penyakitOpts.map(r => famRows.filter(fr => (fr.kondisiList || []).includes(r.nama_opsi)).length),
+      backgroundColor: penyakitOpts.map(r => r.warna_pin || '#ef4444')
+    }]);
+
+    const eduCounts = EDU_TOPICS.map(topic => famRows.filter(r => (r.materiChecklist || "").includes(topic)).length);
+    createOrUpdateChart('chartEdukasi', 'bar', EDU_TOPICS.map(t => t.substring(0, 22) + '...'), [{
+      label: 'Frekuensi Edukasi',
+      data: eduCounts,
+      backgroundColor: '#d97706',
+      borderRadius: 4
+    }], { indexAxis: 'y' });
+  };
+
+  function createOrUpdateChart(canvasId, type, labels, datasets, extraOptions) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
+    chartInstances[canvasId] = new Chart(canvas.getContext('2d'), {
+      type: type,
+      data: { labels: labels, datasets: datasets },
+      options: Object.assign({
+        responsive: true,
+        plugins: { legend: { display: type === 'doughnut' } }
+      }, extraOptions || {})
+    });
+  }
+
+  // Peta Sebaran Leaflet
+  window.renderSebaranMap = function() {
+    if (!sebaranMap) {
+      sebaranMap = L.map('mapSebaran').setView([-7.0051, 110.4381], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(sebaranMap);
+      sebaranLayerGroup = L.layerGroup().addTo(sebaranMap);
+    }
+
+    sebaranLayerGroup.clearLayers();
+    const famRows = (window.APP_STATE && window.APP_STATE.kunjunganList) || [];
+    const kondisiList = (window.APP_STATE && window.APP_STATE.kondisiList) || [];
+    const sasaranMap = (window.APP_STATE && window.APP_STATE.sasaranMap) || {};
+
+    const diseaseConfig = kondisiList
+      .filter(r => r.kategori === 'Penyakit')
+      .map(r => ({ name: r.nama_opsi, color: r.warna_pin || '#ef4444' }));
+
+    const filterDesa = document.getElementById('filterDesaPeta').value;
+    const filterStatus = document.getElementById('filterStatusPeta').value;
+    const bounds = [];
+
+    const sasaranMapList = [
+      { key: "1_Ibu_Hamil", label: "Ibu Hamil" },
+      { key: "2_Ibu_Nifas", label: "Ibu Nifas/Menyusui" },
+      { key: "3_Bayi_0_6_Bln", label: "Bayi 0-6 Bln" },
+      { key: "4_Balita_Apras", label: "Balita/Apras" },
+      { key: "5_Remaja", label: "Remaja 7-18 Th" },
+      { key: "6_Dewasa", label: "Dewasa 18-59 Th" },
+      { key: "7_Lansia", label: "Lansia >60 Th" },
+      { key: "8_TBC", label: "TBC" }
+    ];
+
+    famRows.forEach(r => {
+      if (filterDesa && (r.desa || '').trim() !== filterDesa) return;
+
+      const lat = parseFloat(r.latitude);
+      const lng = parseFloat(r.longitude);
+      if (isNaN(lat) || isNaN(lng)) return;
+
+      const kondisiArr = r.kondisiList || [];
+      const isRujukan = r.perluRujukan === "Ya";
+      const activeDiseases = diseaseConfig.filter(d => kondisiArr.includes(d.name));
+      const isNormal = !isRujukan && activeDiseases.length === 0;
+
+      if (filterStatus === "NORMAL" && !isNormal) return;
+      if (filterStatus === "RUJUKAN" && !isRujukan) return;
+      if (filterStatus && filterStatus !== "NORMAL" && filterStatus !== "RUJUKAN") {
+        if (!activeDiseases.some(d => d.name === filterStatus)) return;
+      }
+
+      let fillColor = "#0f766e";
+      if (activeDiseases.length > 0) {
+        const matchedFilter = activeDiseases.find(d => d.name === filterStatus);
+        fillColor = matchedFilter ? matchedFilter.color : activeDiseases[0].color;
+      }
+
+      const circleMarker = L.circleMarker([lat, lng], {
+        radius: isRujukan ? 10 : 9,
+        fillColor: fillColor,
+        color: isRujukan ? "#dc2626" : "#ffffff",
+        weight: isRujukan ? 3.5 : 2,
+        opacity: 1,
+        fillOpacity: 0.95
+      });
+
+      const diseaseBadgesHtml = activeDiseases.length > 0
+        ? activeDiseases.map(d => `<span class="badge me-1" style="background-color:${d.color}; color:#fff;">${d.name}</span>`).join('')
+        : '<span class="badge bg-success">Tidak Ada Riwayat Penyakit</span>';
+
+      const detailKunjungan = [];
+      sasaranMapList.forEach(s => {
+        (sasaranMap[s.key] || []).forEach(sr => {
+          if (sr.idKunjungan === r.idKunjungan) {
+            detailKunjungan.push(`<li><b>${s.label}</b>: ${sr.namaSasaran || '-'}</li>`);
+          }
+        });
+      });
+
+      const listSasaranHtml = detailKunjungan.length > 0
+        ? `<ul class="ps-3 mb-1 mt-1 text-primary">${detailKunjungan.join('')}</ul>`
+        : '<div class="text-muted fst-italic mb-1">Kunjungan keluarga umum</div>';
+
+      const statusBadge = isRujukan
+        ? '<span class="badge bg-danger">Perlu Rujukan</span>'
+        : '<span class="badge bg-success">Kunjungan Normal</span>';
+
+      const fotoBtnHtml = r.fotoUrl
+        ? `<a href="${r.fotoUrl}" target="_blank" class="btn btn-sm btn-outline-success w-100 mt-1"><i class="bi bi-image"></i> Lihat Foto Kunjungan</a>`
+        : '';
+
+      const popupHtml = `<div style="min-width: 250px; font-size: 0.85rem;">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="fw-bold text-dark fs-6">${r.namaKK}</span>${statusBadge}
+        </div>
+        <div class="text-muted mb-1"><i class="bi bi-geo-alt"></i> ${r.alamat} — ${r.posyandu}, ${r.desa}</div>
+        <div><b>Tgl Kunjungan:</b> ${r.tglKunjungan}</div>
+        <div class="mt-1"><b>Kondisi &amp; Riwayat:</b><br><div class="mt-1">${diseaseBadgesHtml}</div></div>
+        <div class="mt-2"><b>Sasaran Diperiksa:</b>${listSasaranHtml}</div>
+        <div><b>Kader:</b> ${r.namaKader || '-'}</div>
+        <a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" class="btn btn-sm btn-outline-primary w-100 mt-2">Buka Google Maps</a>
+        ${fotoBtnHtml}
+      </div>`;
+
+      circleMarker.bindPopup(popupHtml);
+      sebaranLayerGroup.addLayer(circleMarker);
+      bounds.push([lat, lng]);
+    });
+
+    if (bounds.length > 0) {
+      sebaranMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
+    }
+  };
+
+  // Laporan & Export Excel Multi-Sheet
+  function getFilteredFamRows() {
+    const famRows = (window.APP_STATE && window.APP_STATE.kunjunganList) || [];
+    const tglMulai = document.getElementById('filterTglMulai').value;
+    const tglAkhir = document.getElementById('filterTglAkhir').value;
+    const desa = document.getElementById('filterDesaLaporan').value;
+
+    return famRows.filter(r => {
+      if (desa && (r.desa || '').trim() !== desa) return false;
+      if (tglMulai && r.tglKunjungan < tglMulai) return false;
+      if (tglAkhir && r.tglKunjungan > tglAkhir) return false;
+      return true;
+    });
+  }
+
+  window.renderLaporanTable = function() {
+    const filtered = getFilteredFamRows();
+    document.getElementById('laporanCountBadge').innerText = filtered.length + " Data";
+    const tbody = document.getElementById('laporanTableBody');
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="13" class="text-center text-muted py-3">Tidak ada data sesuai filter.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(r => {
+      const jmlTotal = (r.jmlBumil || 0) + (r.jmlBayi || 0) + (r.jmlBalita || 0) + (r.jmlRemaja || 0) + (r.jmlDewasa || 0) + (r.jmlLansia || 0);
+      const gps = (r.latitude && r.longitude) ? `${r.latitude}, ${r.longitude}` : "-";
+      const fotoLink = r.fotoUrl ? `<a href="${r.fotoUrl}" target="_blank" class="btn btn-xs btn-outline-primary py-0 px-2">Foto</a>` : '-';
+
+      return `<tr>
+        <td>${r.idKunjungan || '-'}</td>
+        <td>${r.tglKunjungan || '-'}</td>
+        <td class="fw-semibold">${r.namaKK || '-'}</td>
+        <td>${r.desa || '-'}</td>
+        <td>${r.posyandu || '-'}</td>
+        <td>${r.alamat || '-'}</td>
+        <td>${gps}</td>
+        <td>${jmlTotal} org</td>
+        <td>${r.kondisiChecklist || '-'}</td>
+        <td>${r.pemberianEdukasi} (${r.materiChecklist || '-'})</td>
+        <td>${r.perluRujukan === "Ya" ? "Ya: " + (r.keteranganRujukan || '') : "Tidak"}</td>
+        <td>${r.namaKader || '-'}</td>
+        <td>${fotoLink}</td>
+      </tr>`;
+    }).join('');
+  };
+
+  window.exportToExcel = function() {
+    const wb = XLSX.utils.book_new();
+    const filteredFam = getFilteredFamRows();
+
+    const famHeaders = [
+      "ID_Kunjungan", "Tanggal_Kunjungan", "Nama_KK", "Desa", "Posyandu", "Alamat",
+      "Latitude", "Longitude", "Jml_Bumil", "Jml_Bayi", "Jml_Balita", "Jml_Remaja",
+      "Jml_Dewasa", "Jml_Lansia", "Kondisi_Dan_Riwayat_Penyakit", "Pemberian_Edukasi",
+      "Materi_Edukasi", "Catatan_Edukasi", "Perlu_Rujukan", "Keterangan_Rujukan", "Nama_Kader", "Foto_Drive"
+    ];
+    const famAoa = [famHeaders].concat(filteredFam.map(r => [
+      r.idKunjungan, r.tglKunjungan, r.namaKK, r.desa, r.posyandu, r.alamat,
+      r.latitude, r.longitude, r.jmlBumil, r.jmlBayi, r.jmlBalita, r.jmlRemaja,
+      r.jmlDewasa, r.jmlLansia, r.kondisiChecklist, r.pemberianEdukasi,
+      r.materiChecklist, r.materiLainnya, r.perluRujukan, r.keteranganRujukan, r.namaKader, r.fotoUrl
+    ]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(famAoa), "Data_Keluarga");
+
+    const sasaranMap = window.APP_STATE.sasaranMap || {};
+    Object.keys(window.SASARAN_TEMPLATES).forEach(key => {
+      const tpl = window.SASARAN_TEMPLATES[key];
+      const headers = ["ID_Kunjungan", "Tanggal", "Desa", "Posyandu", "Nama_KK", "Nama", "NIK", "Usia"]
+        .concat(tpl.fields.map(f => f.label));
+      const rows = (sasaranMap[key] || []).map(item => [
+        item.idKunjungan, item.tglKunjungan, item.desa, item.posyandu, item.namaKK
+      ].concat(item.values || []));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([headers].concat(rows)), key.substring(0, 31));
+    });
+
+    const tglFile = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `Laporan_EKunjungan_Firebase_${tglFile}.xlsx`);
+  };
+</script>
+</body>
+</html>
