@@ -755,13 +755,13 @@
           </div>
           <div class="col-md-6">
             <div class="card-section h-100">
-              <div class="section-title">Kepemilikan BPJS &amp; Sanitasi Rumah</div>
+              <div class="section-title">Status di Rumah</div>
               <canvas id="chartSanitasi" height="230"></canvas>
             </div>
           </div>
           <div class="col-md-6">
             <div class="card-section h-100">
-              <div class="section-title">Riwayat Penyakit dalam Keluarga (Dinamis)</div>
+              <div class="section-title">Kondisi</div>
               <canvas id="chartPenyakit" height="230"></canvas>
             </div>
           </div>
@@ -849,7 +849,7 @@
                   <th>Alamat</th>
                   <th>Koordinat</th>
                   <th>Jml Anggota</th>
-                  <th>Kondisi &amp; Riwayat Penyakit</th>
+                  <th>Status &amp; Keluarga</th>
                   <th>Edukasi</th>
                   <th>Rujukan</th>
                   <th>Kader</th>
@@ -2385,7 +2385,7 @@
       '<option value="NORMAL">Kunjungan Normal (Sehat)</option>' +
       '<option value="RUJUKAN">Perlu Rujukan Nakes</option>';
     kondisiList.filter(r => r.kategori === 'Penyakit').forEach(r => {
-      optHtml += `<option value="${r.nama_opsi}">Riwayat ${r.nama_opsi}</option>`;
+      optHtml += `<option value="${r.nama_opsi}">Kondisi ${r.nama_opsi}</option>`;
     });
     filterPeta.innerHTML = optHtml;
     filterPeta.value = curFilter;
