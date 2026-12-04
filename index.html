@@ -2789,15 +2789,10 @@
     document.getElementById('btnSaveKondisi').innerText = "Simpan Opsi";
   };
 
-  // GPS Picker menggunakan CARTO Voyager (bebas blokir Referer di Canvas maupun GitHub Pages)
   function initPickerMap() {
     if (pickerMap) return;
     pickerMap = L.map('mapPicker').setView([-7.0051, 110.4381], 13);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      subdomains: 'abcd',
-      maxZoom: 19
-    }).addTo(pickerMap);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(pickerMap);
     pickerMap.on('click', function(e) { setPickerCoords(e.latlng.lat, e.latlng.lng); });
   }
   function setPickerCoords(lat, lng) {
@@ -3131,11 +3126,7 @@
   window.renderSebaranMap = function() {
     if (!sebaranMap) {
       sebaranMap = L.map('mapSebaran').setView([-7.0051, 110.4381], 13);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-        subdomains: 'abcd',
-        maxZoom: 19
-      }).addTo(sebaranMap);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(sebaranMap);
       sebaranLayerGroup = L.layerGroup().addTo(sebaranMap);
     }
 
