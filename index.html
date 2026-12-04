@@ -786,7 +786,7 @@
                 <option value="">Semua Desa</option>
               </select>
               <select id="filterStatusPeta" class="form-select form-select-sm" style="width: auto;" onchange="renderSebaranMap()">
-                <option value="">Semua Status &amp; Penyakit</option>
+                <option value="">Semua Status &amp; Kondisi</option>
               </select>
             </div>
           </div>
@@ -994,8 +994,8 @@
                 <input type="hidden" id="editIdKondisi">
                 <div class="col-md-3">
                   <select id="selectKategoriKondisi" class="form-select">
-                    <option value="Sanitasi">Kategori: Sanitasi / BPJS</option>
-                    <option value="Penyakit">Kategori: Riwayat Penyakit</option>
+                    <option value="Sanitasi">Kategori: Status</option>
+                    <option value="Penyakit">Kategori: Kondisi</option>
                   </select>
                 </div>
                 <div class="col-md-4">
@@ -2368,8 +2368,8 @@
     famContainer.innerHTML = kondisiList.map((item, idx) => {
       const uid = 'fam_knd_' + idx;
       const badgeCat = item.kategori === 'Penyakit'
-        ? '<span class="badge bg-danger bg-opacity-10 text-danger ms-auto" style="font-size:0.68rem;">Penyakit</span>'
-        : '<span class="badge bg-success bg-opacity-10 text-success ms-auto" style="font-size:0.68rem;">Sanitasi</span>';
+        ? '<span class="badge bg-danger bg-opacity-10 text-danger ms-auto" style="font-size:0.68rem;">Kondisi</span>'
+        : '<span class="badge bg-success bg-opacity-10 text-success ms-auto" style="font-size:0.68rem;">Status</span>';
       return `<div class="col-6 col-md-3">
         <div class="chk-box" onclick="toggleChk('${uid}')">
           <input type="checkbox" id="${uid}" class="fam-dynamic-chk" value="${item.nama_opsi}" onclick="event.stopPropagation()">
@@ -2483,7 +2483,7 @@
 
     const kondisiList = (window.APP_STATE && window.APP_STATE.kondisiList) || [];
     document.getElementById('tableMasterKondisi').innerHTML = kondisiList.map(r => {
-      const catBadge = r.kategori === 'Penyakit' ? '<span class="badge bg-danger">Penyakit</span>' : '<span class="badge bg-success">Sanitasi</span>';
+      const catBadge = r.kategori === 'Penyakit' ? '<span class="badge bg-danger">Kondisi</span>' : '<span class="badge bg-success">Status</span>';
       return `<tr>
         <td><code>${r.id.slice(0, 8)}...</code></td>
         <td>${catBadge}</td>
