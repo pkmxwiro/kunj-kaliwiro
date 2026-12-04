@@ -357,6 +357,115 @@
   </div>
 </div>
 
+<!-- Modal Edit Data Kunjungan -->
+<div class="modal fade" id="editKunjunganModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header bg-warning bg-opacity-25 border-0">
+        <h6 class="modal-title fw-bold text-dark"><i class="bi bi-pencil-square me-1"></i> Edit Data Kunjungan Rumah</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editKunjunganDocId">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Tanggal Kunjungan *</label>
+            <input type="date" id="editKjTanggal" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-8">
+            <label class="form-label small fw-semibold">Nama Kepala Keluarga (KK) *</label>
+            <input type="text" id="editKjNamaKK" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Desa *</label>
+            <select id="editKjDesa" class="form-select form-select-sm" onchange="onEditDesaChange()"></select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Posyandu *</label>
+            <select id="editKjPosyandu" class="form-select form-select-sm"></select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Alamat Lengkap *</label>
+            <input type="text" id="editKjAlamat" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Latitude GPS</label>
+            <input type="text" id="editKjLat" class="form-control form-control-sm" placeholder="-7.005100">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Longitude GPS</label>
+            <input type="text" id="editKjLng" class="form-control form-control-sm" placeholder="110.438100">
+          </div>
+
+          <div class="col-12">
+            <label class="form-label small fw-bold text-teal mb-1">Jumlah Anggota Keluarga (Orang)</label>
+            <div class="row g-2">
+              <div class="col-4 col-md-2">
+                <label class="form-label small mb-0">Bumil</label>
+                <input type="number" id="editKjBumil" class="form-control form-control-sm" min="0">
+              </div>
+              <div class="col-4 col-md-2">
+                <label class="form-label small mb-0">Bayi</label>
+                <input type="number" id="editKjBayi" class="form-control form-control-sm" min="0">
+              </div>
+              <div class="col-4 col-md-2">
+                <label class="form-label small mb-0">Balita</label>
+                <input type="number" id="editKjBalita" class="form-control form-control-sm" min="0">
+              </div>
+              <div class="col-4 col-md-2">
+                <label class="form-label small mb-0">Remaja</label>
+                <input type="number" id="editKjRemaja" class="form-control form-control-sm" min="0">
+              </div>
+              <div class="col-4 col-md-2">
+                <label class="form-label small mb-0">Dewasa</label>
+                <input type="number" id="editKjDewasa" class="form-control form-control-sm" min="0">
+              </div>
+              <div class="col-4 col-md-2">
+                <label class="form-label small mb-0">Lansia</label>
+                <input type="number" id="editKjLansia" class="form-control form-control-sm" min="0">
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label small fw-bold text-teal mb-1">Status &amp; Kondisi Keluarga</label>
+            <div class="row g-2" id="editKjKondisiContainer"></div>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Pemberian Edukasi</label>
+            <select id="editKjEdukasi" class="form-select form-select-sm">
+              <option value="Ya">Ya</option>
+              <option value="Tidak">Tidak</option>
+            </select>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label small fw-semibold">Materi Edukasi</label>
+            <input type="text" id="editKjMateri" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Perlu Rujukan Nakes</label>
+            <select id="editKjRujukan" class="form-select form-select-sm">
+              <option value="Tidak">Tidak</option>
+              <option value="Ya">Ya</option>
+            </select>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label small fw-semibold">Alasan / Tujuan Rujukan</label>
+            <input type="text" id="editKjKetRujukan" class="form-control form-control-sm">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-light btn-sm rounded-3" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn btn-primary btn-sm rounded-3 fw-bold px-3" onclick="handleSaveEditKunjungan()">
+          <i class="bi bi-save me-1"></i> Simpan Perubahan
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ======================================================================= -->
 <!-- LAYAR LOGIN (KHUSUS AKUN TERDAFTAR - TANPA TAB DAFTAR BARU PUBLIK)       -->
 <!-- ======================================================================= -->
@@ -645,8 +754,8 @@
               </div>
             </div>
 
-            <!-- Kondisi Keluarga & Riwayat Penyakit Dinamis -->
-            <div class="sub-group-title mt-4">Kondisi Keluarga &amp; Riwayat Penyakit (Centang Jika Ya/Ada)</div>
+            <!-- Status & Kondisi Keluarga Dinamis -->
+            <div class="sub-group-title mt-4">Status &amp; Kondisi Keluarga (Centang Jika Ya/Ada)</div>
             <div class="row g-2" id="famChecklistContainer"></div>
           </div>
 
@@ -755,13 +864,13 @@
           </div>
           <div class="col-md-6">
             <div class="card-section h-100">
-              <div class="section-title">Status di Rumah</div>
+              <div class="section-title">Status Keluarga di Rumah</div>
               <canvas id="chartSanitasi" height="230"></canvas>
             </div>
           </div>
           <div class="col-md-6">
             <div class="card-section h-100">
-              <div class="section-title">Kondisi</div>
+              <div class="section-title">Kondisi Kesehatan Keluarga</div>
               <canvas id="chartPenyakit" height="230"></canvas>
             </div>
           </div>
@@ -786,7 +895,7 @@
                 <option value="">Semua Desa</option>
               </select>
               <select id="filterStatusPeta" class="form-select form-select-sm" style="width: auto;" onchange="renderSebaranMap()">
-                <option value="">Semua Status &amp; Kondisi</option>
+                <option value="">Semua Status &amp; </option>
               </select>
             </div>
           </div>
@@ -849,11 +958,12 @@
                   <th>Alamat</th>
                   <th>Koordinat</th>
                   <th>Jml Anggota</th>
-                  <th>Status &amp; Keluarga</th>
+                  <th>Status &amp; Kondisi</th>
                   <th>Edukasi</th>
                   <th>Rujukan</th>
                   <th>Kader</th>
                   <th>Foto</th>
+                  <th class="no-print" style="width: 95px;">Aksi</th>
                 </tr>
               </thead>
               <tbody id="laporanTableBody"></tbody>
@@ -879,7 +989,7 @@
           </li>
           <li class="nav-item" role="presentation">
             <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabKondisi" type="button">
-              <i class="bi bi-ui-checks-grid"></i> Opsi Kondisi &amp; Penyakit
+              <i class="bi bi-ui-checks-grid"></i> Opsi Status &amp; Kondisi
             </button>
           </li>
           <li class="nav-item" id="tabAkunNavItem" style="display:none;" role="presentation">
@@ -887,7 +997,7 @@
               <i class="bi bi-people-fill"></i> Manajemen Akun
             </button>
           </li>
-          <li class="nav-item" role="presentation">
+          <li class="nav-item" id="tabIntegrasiNavItem" style="display:none;" role="presentation">
             <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabIntegrasi" type="button">
               <i class="bi bi-cloud-check-fill"></i> Integrasi Drive &amp; Firebase
             </button>
@@ -985,10 +1095,10 @@
             </div>
           </div>
 
-          <!-- TAB 3: CRUD OPSI KONDISI & PENYAKIT -->
+          <!-- TAB 3: CRUD OPSI STATUS & KONDISI -->
           <div class="tab-pane fade" id="tabKondisi">
             <div class="card-section">
-              <div class="section-title">Kelola Opsi Checkbox Kondisi Keluarga &amp; Riwayat Penyakit</div>
+              <div class="section-title">Kelola Opsi Checkbox Status &amp; Kondisi Keluarga</div>
               <p class="text-muted small mb-3">Setiap perubahan otomatis memperbarui formulir Input Kunjungan, Grafik Analisis, dan Legenda Warna Peta Sebaran secara real-time.</p>
               <div class="row g-2 mb-3 align-items-center">
                 <input type="hidden" id="editIdKondisi">
@@ -1079,11 +1189,11 @@
             </div>
           </div>
 
-          <!-- TAB 5: INTEGRASI GOOGLE DRIVE & KONFIGURASI FIREBASE -->
+          <!-- TAB 5: INTEGRASI GOOGLE DRIVE & KONFIGURASI FIREBASE (KHUSUS ADMIN) -->
           <div class="tab-pane fade" id="tabIntegrasi">
             <div class="card-section">
-              <div class="section-title">1. Integrasi Google Drive(Penyimpanan Foto)</div>
-              <p class="text-muted small"> <b>Foto_Kunjungan_Kader</b>.</p>
+              <div class="section-title">1. Integrasi Google Drive Webhook (Penyimpanan Foto)</div>
+              <p class="text-muted small">Unggah foto dikirim ke folder <b>Foto_Kunjungan_Kader</b> di Google Drive via Apps Script Web App dengan validasi Secret Token.</p>
               <div class="row g-3 mb-4">
                 <div class="col-md-8">
                   <label class="form-label fw-semibold small">Google Apps Script Web App URL (<code>/exec</code>)</label>
@@ -1100,8 +1210,8 @@
                 </div>
               </div>
 
-              <div class="section-title">2. Konfigurasi Firebase </div>
-              <p class="text-muted small"><code>firebaseConfig</code>
+              <div class="section-title">2. Konfigurasi Firebase Lokal (Opsional)</div>
+              <p class="text-muted small">Tempelkan objek JSON <code>firebaseConfig</code> jika ingin menimpa konfigurasi bawaan pada browser ini:</p>
               <div class="mb-2">
                 <textarea id="customFirebaseConfigJson" class="form-control font-monospace small" rows="6" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}'></textarea>
               </div>
@@ -1183,11 +1293,6 @@
     serverTimestamp
   } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-  // ---------------------------------------------------------------------------
-  // 1. KONFIGURASI FIREBASE
-  //    Ganti defaultFirebaseConfig dengan konfigurasi proyek Firebase Anda saat
-  //    di-hosting di GitHub Pages.
-  // ---------------------------------------------------------------------------
   const defaultFirebaseConfig = {
     apiKey: "AIzaSyCS0a3I5liH57DV8fzkcpO03SZOGc1T7sQ",
     authDomain: "ekunjungankader.firebaseapp.com",
@@ -1260,7 +1365,6 @@
     unsubscribers: []
   };
 
-  // Pre-fill textarea config jika ada di localStorage
   const cfgTextarea = document.getElementById('customFirebaseConfigJson');
   if (cfgTextarea && isFirebaseConfigured) {
     cfgTextarea.value = JSON.stringify(activeFirebaseConfig, null, 2);
@@ -1287,9 +1391,7 @@
     setTimeout(() => location.reload(), 900);
   };
 
-  // ---------------------------------------------------------------------------
-  // 2. MODE PRATINJAU LOKAL (JIKA FIREBASE CONFIG BELUM DIISI)
-  // ---------------------------------------------------------------------------
+  // Mode Pratinjau Lokal
   window.enterLocalPreviewMode = function() {
     window.APP_STATE.isPreviewMode = true;
     window.APP_STATE.user = { uid: "preview-admin-01", email: "admin@posyandu.id" };
@@ -1343,6 +1445,7 @@
         perluRujukan: "Ya",
         keteranganRujukan: "Kontrol tekanan darah tinggi di Pustu",
         namaKader: "Siti Aminah",
+        uidKader: "preview-admin-01",
         fotoUrl: ""
       }
     ];
@@ -1362,9 +1465,6 @@
     window.showToast("Masuk dalam Mode Pratinjau UI (Data lokal sementara)", "info");
   };
 
-  // ---------------------------------------------------------------------------
-  // 3. SEED DATA MASTER OTOMATIS DI FIRESTORE JIKA KOSONG
-  // ---------------------------------------------------------------------------
   async function ensureInitialMasterData() {
     if (!db) return;
     try {
@@ -1394,9 +1494,6 @@
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 4. REAL-TIME LISTENERS CLOUD FIRESTORE (onSnapshot)
-  // ---------------------------------------------------------------------------
   function startRealtimeListeners() {
     if (!db) return;
     stopRealtimeListeners();
@@ -1445,10 +1542,13 @@
         window.APP_STATE.driveConfig = snap.data();
       }
       const badge = document.getElementById('driveStatusBadge');
+      const isAdmin = window.APP_STATE.profile && window.APP_STATE.profile.role === 'admin';
       const urlInput = document.getElementById('inputDriveWebhookUrl');
       const tokenInput = document.getElementById('inputDriveSecretToken');
-      if (urlInput) urlInput.value = window.APP_STATE.driveConfig.webhookUrl || "";
-      if (tokenInput) tokenInput.value = window.APP_STATE.driveConfig.secretToken || "";
+
+      // Hanya isi form input pengaturan jika pengguna adalah Admin
+      if (urlInput) urlInput.value = isAdmin ? (window.APP_STATE.driveConfig.webhookUrl || "") : "";
+      if (tokenInput) tokenInput.value = isAdmin ? (window.APP_STATE.driveConfig.secretToken || "") : "";
 
       if (window.APP_STATE.driveConfig.webhookUrl) {
         badge.innerHTML = '<i class="bi bi-google text-success"></i> Drive: Terhubung';
@@ -1471,9 +1571,6 @@
     window.APP_STATE.unsubscribers = [];
   }
 
-  // ---------------------------------------------------------------------------
-  // 5. AUTENTIKASI FIREBASE (LOGIN SAJA + OTOMATIS ADMIN PERTAMA KALI)
-  // ---------------------------------------------------------------------------
   if (auth) {
     onAuthStateChanged(auth, async (user) => {
       if (user) {
@@ -1485,7 +1582,6 @@
         if (userSnap.exists()) {
           window.APP_STATE.profile = userSnap.data();
         } else {
-          // Cek apakah sudah ada admin di collection users; jika belum ada, akun pertama otomatis 'admin'
           const allUsersSnap = await getDocs(publicCol('users'));
           const hasAdmin = allUsersSnap.docs.some(d => d.data().role === 'admin');
           const assignedRole = hasAdmin ? 'kader' : 'admin';
@@ -1570,19 +1666,21 @@
 
     const menuMaster = document.getElementById('menuPengaturanMaster');
     const tabUsersNav = document.getElementById('tabAkunNavItem');
+    const tabIntegrasiNav = document.getElementById('tabIntegrasiNavItem');
 
     if (prof.role === 'admin' || prof.role === 'petugas') {
       menuMaster.style.display = 'flex';
-      tabUsersNav.style.display = (prof.role === 'admin') ? 'block' : 'none';
+      const isAdmin = (prof.role === 'admin');
+      tabUsersNav.style.display = isAdmin ? 'block' : 'none';
+      if (tabIntegrasiNav) tabIntegrasiNav.style.display = isAdmin ? 'block' : 'none';
     } else {
       menuMaster.style.display = 'none';
       tabUsersNav.style.display = 'none';
+      if (tabIntegrasiNav) tabIntegrasiNav.style.display = 'none';
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // 6. MANAJEMEN AKUN OLEH ADMIN (SECONDARY FIREBASE APP INSTANCE)
-  // ---------------------------------------------------------------------------
+  // Manajemen Akun oleh Admin
   window.handleAdminCreateUser = async function() {
     const nama = document.getElementById('newAccNama').value.trim();
     const email = document.getElementById('newAccEmail').value.trim();
@@ -1595,12 +1693,7 @@
     }
 
     if (window.APP_STATE.isPreviewMode) {
-      window.APP_STATE.usersList.push({
-        id: "preview-" + Date.now(),
-        nama: nama,
-        email: email,
-        role: role
-      });
+      window.APP_STATE.usersList.push({ id: "preview-" + Date.now(), nama, email, role });
       window.renderMasterTables();
       document.getElementById('newAccNama').value = "";
       document.getElementById('newAccEmail').value = "";
@@ -1610,25 +1703,17 @@
     }
 
     window.showLoading("Membuat akun pengguna baru...");
-    let secondaryApp = null;
     try {
-      // Gunakan instance aplikasi kedua agar Admin tetap login di sesi utama
       const secAppName = "SecondaryCreateUser_" + Date.now();
-      secondaryApp = initializeApp(activeFirebaseConfig, secAppName);
+      const secondaryApp = initializeApp(activeFirebaseConfig, secAppName);
       const secondaryAuth = getAuth(secondaryApp);
 
       const cred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
       const newUid = cred.user.uid;
-
-      // Logout dari secondaryAuth saja, sesi utama Admin tetap aman
       await signOut(secondaryAuth);
 
-      // Simpan profil ke Firestore
       await setDoc(publicDoc('users', newUid), {
-        nama: nama,
-        email: email,
-        role: role,
-        createdAt: serverTimestamp()
+        nama, email, role, createdAt: serverTimestamp()
       });
 
       document.getElementById('newAccNama').value = "";
@@ -1656,8 +1741,7 @@
     const role = document.getElementById('editUserRole').value;
     if (!nama) { window.showToast("Nama tidak boleh kosong!", "warning"); return; }
 
-    const modalEl = document.getElementById('editUserModal');
-    const modalInstance = bootstrap.Modal.getInstance(modalEl);
+    const modalInstance = bootstrap.Modal.getInstance(document.getElementById('editUserModal'));
     if (modalInstance) modalInstance.hide();
 
     if (window.APP_STATE.isPreviewMode) {
@@ -1673,7 +1757,7 @@
 
     window.showLoading("Menyimpan perubahan akun...");
     try {
-      await updateDoc(publicDoc('users', uid), { nama: nama, role: role });
+      await updateDoc(publicDoc('users', uid), { nama, role });
       window.hideLoading();
       window.showToast("Data akun berhasil diperbarui!", "success");
     } catch (err) {
@@ -1699,9 +1783,7 @@
     });
   };
 
-  // ---------------------------------------------------------------------------
-  // 7. CRUD DESA & POSYANDU (SATUAN & INPUT BATCH DENGAN ANTI-DUPLIKAT)
-  // ---------------------------------------------------------------------------
+  // CRUD Desa & Posyandu
   window.handleSaveDesa = async function() {
     const id = document.getElementById('editIdDesa').value;
     const nama = document.getElementById('inputNamaDesa').value.trim();
@@ -1831,18 +1913,10 @@
     window.showLoading("Menyimpan Posyandu...");
     try {
       if (id) {
-        await updateDoc(publicDoc('master_posyandu', id), {
-          id_desa: idDesa,
-          nama_desa: namaDesa,
-          nama_posyandu: namaPos
-        });
+        await updateDoc(publicDoc('master_posyandu', id), { id_desa: idDesa, nama_desa: namaDesa, nama_posyandu: namaPos });
         window.showToast("Data Posyandu diperbarui!", "success");
       } else {
-        await addDoc(publicCol('master_posyandu'), {
-          id_desa: idDesa,
-          nama_desa: namaDesa,
-          nama_posyandu: namaPos
-        });
+        await addDoc(publicCol('master_posyandu'), { id_desa: idDesa, nama_desa: namaDesa, nama_posyandu: namaPos });
         window.showToast("Posyandu baru ditambahkan!", "success");
       }
       window.resetFormPosyandu();
@@ -1878,7 +1952,6 @@
       let desaObj = null;
       let namaPos = "";
 
-      // Cek apakah baris menggunakan pemisah Tab (copy dari Excel) atau Koma/Titik Koma
       let parts = null;
       if (line.includes("\t")) parts = line.split("\t");
       else if (line.includes(",")) parts = line.split(",");
@@ -2013,6 +2086,10 @@
   };
 
   window.handleSaveDriveConfig = async function() {
+    if (window.APP_STATE.profile && window.APP_STATE.profile.role !== 'admin') {
+      window.showToast("Hanya Administrator yang dapat mengubah konfigurasi integrasi!", "danger");
+      return;
+    }
     const webhookUrl = document.getElementById('inputDriveWebhookUrl').value.trim();
     const secretToken = document.getElementById('inputDriveSecretToken').value.trim();
 
@@ -2075,8 +2152,175 @@
   };
 
   // ---------------------------------------------------------------------------
-  // 8. UPLOAD FOTO KE GOOGLE DRIVE WEBHOOK & SIMPAN KUNJUNGAN KE FIRESTORE
+  // EDIT & HAPUS DATA KUNJUNGAN RUMAH (FIRESTORE + MODE PRATINJAU)
   // ---------------------------------------------------------------------------
+  window.bukaEditKunjungan = function(docId) {
+    const item = (window.APP_STATE.kunjunganList || []).find(x => x.id === docId);
+    if (!item) return;
+
+    document.getElementById('editKunjunganDocId').value = item.id;
+    document.getElementById('editKjTanggal').value = item.tglKunjungan || '';
+    document.getElementById('editKjNamaKK').value = item.namaKK || '';
+    document.getElementById('editKjAlamat').value = item.alamat || '';
+    document.getElementById('editKjLat').value = item.latitude || '';
+    document.getElementById('editKjLng').value = item.longitude || '';
+    document.getElementById('editKjBumil').value = item.jmlBumil || 0;
+    document.getElementById('editKjBayi').value = item.jmlBayi || 0;
+    document.getElementById('editKjBalita').value = item.jmlBalita || 0;
+    document.getElementById('editKjRemaja').value = item.jmlRemaja || 0;
+    document.getElementById('editKjDewasa').value = item.jmlDewasa || 0;
+    document.getElementById('editKjLansia').value = item.jmlLansia || 0;
+    document.getElementById('editKjEdukasi').value = item.pemberianEdukasi || 'Ya';
+    document.getElementById('editKjMateri').value = item.materiChecklist || '';
+    document.getElementById('editKjRujukan').value = item.perluRujukan || 'Tidak';
+    document.getElementById('editKjKetRujukan').value = item.keteranganRujukan || '';
+
+    // Isi dropdown Desa di modal edit
+    const selDesa = document.getElementById('editKjDesa');
+    const desaList = window.APP_STATE.desaList || [];
+    selDesa.innerHTML = '<option value="">-- Pilih Desa --</option>' +
+      desaList.map(d => `<option value="${d.nama_desa}">${d.nama_desa}</option>`).join('');
+    if (item.desa && !desaList.some(d => d.nama_desa === item.desa)) {
+      selDesa.innerHTML += `<option value="${item.desa}">${item.desa}</option>`;
+    }
+    selDesa.value = item.desa || '';
+    window.onEditDesaChange(item.posyandu || '');
+
+    // Render checkbox Status & Kondisi di modal edit
+    const kondisiMaster = window.APP_STATE.kondisiList || [];
+    const checkedSet = new Set(item.kondisiList || []);
+    document.getElementById('editKjKondisiContainer').innerHTML = kondisiMaster.map((k, idx) => {
+      const uid = 'edit_knd_' + idx;
+      const isChecked = checkedSet.has(k.nama_opsi) ? 'checked' : '';
+      return `<div class="col-6 col-md-4">
+        <div class="chk-box py-1 px-2" onclick="toggleChk('${uid}')">
+          <input type="checkbox" id="${uid}" class="edit-kj-kondisi-chk" value="${k.nama_opsi}" ${isChecked} onclick="event.stopPropagation()">
+          <label for="${uid}" class="small" onclick="event.stopPropagation()">${k.nama_opsi}</label>
+        </div>
+      </div>`;
+    }).join('');
+
+    new bootstrap.Modal(document.getElementById('editKunjunganModal')).show();
+  };
+
+  window.onEditDesaChange = function(preselectPosyandu = '') {
+    const selectedDesa = document.getElementById('editKjDesa').value;
+    const selPos = document.getElementById('editKjPosyandu');
+    const posList = window.APP_STATE.posyanduList || [];
+    const filtered = posList.filter(p => (p.nama_desa || '').trim().toLowerCase() === selectedDesa.trim().toLowerCase());
+
+    selPos.innerHTML = '<option value="">-- Pilih Posyandu --</option>' +
+      filtered.map(p => `<option value="${p.nama_posyandu}">${p.nama_posyandu}</option>`).join('');
+    if (preselectPosyandu && !filtered.some(p => p.nama_posyandu === preselectPosyandu)) {
+      selPos.innerHTML += `<option value="${preselectPosyandu}">${preselectPosyandu}</option>`;
+    }
+    if (preselectPosyandu) selPos.value = preselectPosyandu;
+  };
+
+  window.handleSaveEditKunjungan = async function() {
+    const docId = document.getElementById('editKunjunganDocId').value;
+    if (!docId) return;
+
+    const tglKunjungan = document.getElementById('editKjTanggal').value;
+    const namaKK = document.getElementById('editKjNamaKK').value.trim();
+    const desa = document.getElementById('editKjDesa').value;
+    const posyandu = document.getElementById('editKjPosyandu').value;
+    const alamat = document.getElementById('editKjAlamat').value.trim();
+
+    if (!tglKunjungan || !namaKK || !desa || !posyandu || !alamat) {
+      window.showToast("Tanggal, Nama KK, Desa, Posyandu, dan Alamat wajib diisi!", "warning");
+      return;
+    }
+
+    const updatedKondisi = [];
+    document.querySelectorAll('.edit-kj-kondisi-chk:checked').forEach(c => updatedKondisi.push(c.value));
+
+    const payload = {
+      tglKunjungan,
+      namaKK,
+      desa,
+      posyandu,
+      alamat,
+      latitude: document.getElementById('editKjLat').value.trim(),
+      longitude: document.getElementById('editKjLng').value.trim(),
+      jmlBumil: parseInt(document.getElementById('editKjBumil').value) || 0,
+      jmlBayi: parseInt(document.getElementById('editKjBayi').value) || 0,
+      jmlBalita: parseInt(document.getElementById('editKjBalita').value) || 0,
+      jmlRemaja: parseInt(document.getElementById('editKjRemaja').value) || 0,
+      jmlDewasa: parseInt(document.getElementById('editKjDewasa').value) || 0,
+      jmlLansia: parseInt(document.getElementById('editKjLansia').value) || 0,
+      kondisiList: updatedKondisi,
+      kondisiChecklist: updatedKondisi.join(", "),
+      pemberianEdukasi: document.getElementById('editKjEdukasi').value,
+      materiChecklist: document.getElementById('editKjMateri').value.trim(),
+      perluRujukan: document.getElementById('editKjRujukan').value,
+      keteranganRujukan: document.getElementById('editKjKetRujukan').value.trim()
+    };
+
+    const modalEl = document.getElementById('editKunjunganModal');
+    const modalInstance = bootstrap.Modal.getInstance(modalEl);
+    if (modalInstance) modalInstance.hide();
+
+    if (window.APP_STATE.isPreviewMode) {
+      const idx = window.APP_STATE.kunjunganList.findIndex(x => x.id === docId);
+      if (idx >= 0) {
+        window.APP_STATE.kunjunganList[idx] = { ...window.APP_STATE.kunjunganList[idx], ...payload };
+      }
+      window.renderDashboard();
+      window.renderCharts();
+      window.renderSebaranMap();
+      window.renderLaporanTable();
+      window.showToast("Data kunjungan diperbarui (Mode Pratinjau).", "success");
+      return;
+    }
+
+    window.showLoading("Menyimpan perubahan kunjungan...");
+    try {
+      payload.updatedAt = serverTimestamp();
+      await updateDoc(publicDoc('data_keluarga', docId), payload);
+      window.hideLoading();
+      window.showToast("Data kunjungan berhasil diperbarui!", "success");
+    } catch (err) {
+      window.hideLoading();
+      window.showToast("Gagal memperbarui kunjungan: " + err.message, "danger");
+    }
+  };
+
+  window.hapusKunjungan = function(docId, idKunjungan, namaKK) {
+    window.askConfirm(`Hapus data kunjungan keluarga "${namaKK}" (${idKunjungan}) beserta detail sasarannya?`, async () => {
+      if (window.APP_STATE.isPreviewMode) {
+        window.APP_STATE.kunjunganList = window.APP_STATE.kunjunganList.filter(x => x.id !== docId);
+        Object.keys(window.APP_STATE.sasaranMap).forEach(k => {
+          window.APP_STATE.sasaranMap[k] = (window.APP_STATE.sasaranMap[k] || []).filter(s => s.idKunjungan !== idKunjungan);
+        });
+        window.renderDashboard();
+        window.renderCharts();
+        window.renderSebaranMap();
+        window.renderLaporanTable();
+        window.showToast("Data kunjungan dihapus (Mode Pratinjau).", "success");
+        return;
+      }
+
+      window.showLoading("Menghapus data kunjungan...");
+      try {
+        await deleteDoc(publicDoc('data_keluarga', docId));
+        // Hapus juga baris sasaran terkait di 8 koleksi sasaran_*
+        for (const key of Object.keys(window.APP_STATE.sasaranMap)) {
+          const matchingSasaran = (window.APP_STATE.sasaranMap[key] || []).filter(s => s.idKunjungan === idKunjungan);
+          for (const s of matchingSasaran) {
+            await deleteDoc(publicDoc('sasaran_' + key, s.id));
+          }
+        }
+        window.hideLoading();
+        window.showToast("Data kunjungan & detail sasaran berhasil dihapus.", "success");
+      } catch (err) {
+        window.hideLoading();
+        window.showToast("Gagal menghapus kunjungan: " + err.message, "danger");
+      }
+    });
+  };
+
+  // Upload Foto ke Google Drive Webhook & Simpan Kunjungan
   async function uploadPhotoToDriveWebhook(base64Data, fileName) {
     const cfg = window.APP_STATE.driveConfig;
     if (!cfg || !cfg.webhookUrl) return "";
@@ -2226,7 +2470,7 @@
 </script>
 
 <!-- ========================================================================= -->
-<!-- LOGIKA UI, PETA LEAFLET, GRAFIK CHART.JS & EXPORT EXCEL                   -->
+<!-- LOGIKA UI, PETA LEAFLET (CARTO), GRAFIK CHART.JS & EXPORT EXCEL           -->
 <!-- ========================================================================= -->
 <script>
   let pickerMap = null;
@@ -2277,7 +2521,6 @@
     document.getElementById('loadingOverlay').style.display = 'none';
   };
 
-  // Kompresi Foto
   function handleFotoSelect(event) {
     const file = event.target.files[0];
     if (!file) { hapusFotoPilihan(); return; }
@@ -2312,7 +2555,6 @@
     document.getElementById('fotoPreviewWrapper').style.display = 'none';
   };
 
-  // Navigasi Halaman
   const PAGE_TITLES = {
     dashboard: "Dashboard Kunjungan Rumah",
     input: "Input Kunjungan Rumah Kader",
@@ -2355,13 +2597,12 @@
     }
   }
 
-  // Render Checklist Dinamis
   window.renderDynamicFamChecklists = function() {
     const kondisiList = (window.APP_STATE && window.APP_STATE.kondisiList) || [];
     const famContainer = document.getElementById('famChecklistContainer');
 
     if (kondisiList.length === 0) {
-      famContainer.innerHTML = '<div class="col-12 text-muted small">Belum ada opsi kondisi. Admin dapat menambahkannya di Pengaturan Master.</div>';
+      famContainer.innerHTML = '<div class="col-12 text-muted small">Belum ada opsi status/kondisi. Admin dapat menambahkannya di Pengaturan Master.</div>';
       return;
     }
 
@@ -2381,7 +2622,7 @@
 
     const filterPeta = document.getElementById('filterStatusPeta');
     const curFilter = filterPeta.value;
-    let optHtml = '<option value="">Semua Status &amp; Penyakit</option>' +
+    let optHtml = '<option value="">Semua Status &amp; Kondisi</option>' +
       '<option value="NORMAL">Kunjungan Normal (Sehat)</option>' +
       '<option value="RUJUKAN">Perlu Rujukan Nakes</option>';
     kondisiList.filter(r => r.kategori === 'Penyakit').forEach(r => {
@@ -2400,7 +2641,6 @@
     legendContainer.innerHTML = legendHtml;
   };
 
-  // Dropdown Bertingkat Desa -> Posyandu
   window.populateDesaDropdowns = function() {
     const desaList = (window.APP_STATE && window.APP_STATE.desaList) || [];
 
@@ -2456,7 +2696,6 @@
     }
   };
 
-  // Render Tabel Master
   window.renderMasterTables = function() {
     const desaList = (window.APP_STATE && window.APP_STATE.desaList) || [];
     document.getElementById('tableMasterDesa').innerHTML = desaList.map(r => `
@@ -2494,7 +2733,7 @@
           <button type="button" class="btn btn-sm btn-danger" onclick="hapusKondisi('${r.id}')"><i class="bi bi-trash"></i></button>
         </td>
       </tr>`;
-    }).join('') || '<tr><td colspan="5" class="text-center text-muted">Belum ada opsi kondisi.</td></tr>';
+    }).join('') || '<tr><td colspan="5" class="text-center text-muted">Belum ada opsi status/kondisi.</td></tr>';
 
     if (window.APP_STATE && window.APP_STATE.profile && window.APP_STATE.profile.role === 'admin') {
       const usersList = window.APP_STATE.usersList || [];
@@ -2550,11 +2789,15 @@
     document.getElementById('btnSaveKondisi').innerText = "Simpan Opsi";
   };
 
-  // GPS Picker
+  // GPS Picker menggunakan CARTO Voyager (bebas blokir Referer di Canvas maupun GitHub Pages)
   function initPickerMap() {
     if (pickerMap) return;
     pickerMap = L.map('mapPicker').setView([-7.0051, 110.4381], 13);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(pickerMap);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      subdomains: 'abcd',
+      maxZoom: 19
+    }).addTo(pickerMap);
     pickerMap.on('click', function(e) { setPickerCoords(e.latlng.lat, e.latlng.lng); });
   }
   function setPickerCoords(lat, lng) {
@@ -2577,7 +2820,6 @@
     );
   }
 
-  // Edukasi & Template 8 Sasaran
   document.getElementById('tglKunjungan').valueAsDate = new Date();
 
   const EDU_TOPICS = [
@@ -2760,7 +3002,6 @@
     document.getElementById('daftarSasaranContainer').insertAdjacentHTML('beforeend', cardHtml);
   }
 
-  // Dashboard Rendering
   window.renderDashboard = function() {
     if (!window.APP_STATE) return;
     const famRows = window.APP_STATE.kunjunganList || [];
@@ -2832,7 +3073,6 @@
     }).join('');
   };
 
-  // Grafik Chart.js
   window.renderCharts = function() {
     if (!window.APP_STATE) return;
     const famRows = window.APP_STATE.kunjunganList || [];
@@ -2850,18 +3090,18 @@
       borderRadius: 6
     }]);
 
-    const sanitasiOpts = kondisiList.filter(r => r.kategori === 'Sanitasi');
-    createOrUpdateChart('chartSanitasi', 'bar', sanitasiOpts.map(r => r.nama_opsi), [{
+    const statusOpts = kondisiList.filter(r => r.kategori === 'Sanitasi');
+    createOrUpdateChart('chartSanitasi', 'bar', statusOpts.map(r => r.nama_opsi), [{
       label: 'Jumlah Keluarga (KK)',
-      data: sanitasiOpts.map(r => famRows.filter(fr => (fr.kondisiList || []).includes(r.nama_opsi)).length),
+      data: statusOpts.map(r => famRows.filter(fr => (fr.kondisiList || []).includes(r.nama_opsi)).length),
       backgroundColor: '#0f766e',
       borderRadius: 6
     }]);
 
-    const penyakitOpts = kondisiList.filter(r => r.kategori === 'Penyakit');
-    createOrUpdateChart('chartPenyakit', 'doughnut', penyakitOpts.map(r => r.nama_opsi), [{
-      data: penyakitOpts.map(r => famRows.filter(fr => (fr.kondisiList || []).includes(r.nama_opsi)).length),
-      backgroundColor: penyakitOpts.map(r => r.warna_pin || '#ef4444')
+    const kondisiOpts = kondisiList.filter(r => r.kategori === 'Penyakit');
+    createOrUpdateChart('chartPenyakit', 'doughnut', kondisiOpts.map(r => r.nama_opsi), [{
+      data: kondisiOpts.map(r => famRows.filter(fr => (fr.kondisiList || []).includes(r.nama_opsi)).length),
+      backgroundColor: kondisiOpts.map(r => r.warna_pin || '#ef4444')
     }]);
 
     const eduCounts = EDU_TOPICS.map(topic => famRows.filter(r => (r.materiChecklist || "").includes(topic)).length);
@@ -2887,11 +3127,15 @@
     });
   }
 
-  // Peta Sebaran Leaflet
+  // Peta Sebaran Leaflet menggunakan CARTO Voyager
   window.renderSebaranMap = function() {
     if (!sebaranMap) {
       sebaranMap = L.map('mapSebaran').setView([-7.0051, 110.4381], 13);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(sebaranMap);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+      }).addTo(sebaranMap);
       sebaranLayerGroup = L.layerGroup().addTo(sebaranMap);
     }
 
@@ -2900,7 +3144,7 @@
     const kondisiList = (window.APP_STATE && window.APP_STATE.kondisiList) || [];
     const sasaranMap = (window.APP_STATE && window.APP_STATE.sasaranMap) || {};
 
-    const diseaseConfig = kondisiList
+    const kondisiConfig = kondisiList
       .filter(r => r.kategori === 'Penyakit')
       .map(r => ({ name: r.nama_opsi, color: r.warna_pin || '#ef4444' }));
 
@@ -2928,19 +3172,19 @@
 
       const kondisiArr = r.kondisiList || [];
       const isRujukan = r.perluRujukan === "Ya";
-      const activeDiseases = diseaseConfig.filter(d => kondisiArr.includes(d.name));
-      const isNormal = !isRujukan && activeDiseases.length === 0;
+      const activeKondisi = kondisiConfig.filter(d => kondisiArr.includes(d.name));
+      const isNormal = !isRujukan && activeKondisi.length === 0;
 
       if (filterStatus === "NORMAL" && !isNormal) return;
       if (filterStatus === "RUJUKAN" && !isRujukan) return;
       if (filterStatus && filterStatus !== "NORMAL" && filterStatus !== "RUJUKAN") {
-        if (!activeDiseases.some(d => d.name === filterStatus)) return;
+        if (!activeKondisi.some(d => d.name === filterStatus)) return;
       }
 
       let fillColor = "#0f766e";
-      if (activeDiseases.length > 0) {
-        const matchedFilter = activeDiseases.find(d => d.name === filterStatus);
-        fillColor = matchedFilter ? matchedFilter.color : activeDiseases[0].color;
+      if (activeKondisi.length > 0) {
+        const matchedFilter = activeKondisi.find(d => d.name === filterStatus);
+        fillColor = matchedFilter ? matchedFilter.color : activeKondisi[0].color;
       }
 
       const circleMarker = L.circleMarker([lat, lng], {
@@ -2952,9 +3196,9 @@
         fillOpacity: 0.95
       });
 
-      const diseaseBadgesHtml = activeDiseases.length > 0
-        ? activeDiseases.map(d => `<span class="badge me-1" style="background-color:${d.color}; color:#fff;">${d.name}</span>`).join('')
-        : '<span class="badge bg-success">Tidak Ada Riwayat Penyakit</span>';
+      const kondisiBadgesHtml = activeKondisi.length > 0
+        ? activeKondisi.map(d => `<span class="badge me-1" style="background-color:${d.color}; color:#fff;">${d.name}</span>`).join('')
+        : '<span class="badge bg-success">Tidak Ada Kondisi Khusus</span>';
 
       const detailKunjungan = [];
       sasaranMapList.forEach(s => {
@@ -2983,7 +3227,7 @@
         </div>
         <div class="text-muted mb-1"><i class="bi bi-geo-alt"></i> ${r.alamat} — ${r.posyandu}, ${r.desa}</div>
         <div><b>Tgl Kunjungan:</b> ${r.tglKunjungan}</div>
-        <div class="mt-1"><b>Kondisi &amp; Riwayat:</b><br><div class="mt-1">${diseaseBadgesHtml}</div></div>
+        <div class="mt-1"><b>Status &amp; Kondisi:</b><br><div class="mt-1">${kondisiBadgesHtml}</div></div>
         <div class="mt-2"><b>Sasaran Diperiksa:</b>${listSasaranHtml}</div>
         <div><b>Kader:</b> ${r.namaKader || '-'}</div>
         <a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" class="btn btn-sm btn-outline-primary w-100 mt-2">Buka Google Maps</a>
@@ -3000,7 +3244,6 @@
     }
   };
 
-  // Laporan & Export Excel Multi-Sheet
   function getFilteredFamRows() {
     const famRows = (window.APP_STATE && window.APP_STATE.kunjunganList) || [];
     const tglMulai = document.getElementById('filterTglMulai').value;
@@ -3021,14 +3264,26 @@
     const tbody = document.getElementById('laporanTableBody');
 
     if (filtered.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="13" class="text-center text-muted py-3">Tidak ada data sesuai filter.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="14" class="text-center text-muted py-3">Tidak ada data sesuai filter.</td></tr>';
       return;
     }
+
+    const prof = (window.APP_STATE && window.APP_STATE.profile) || {};
+    const curUid = (window.APP_STATE && window.APP_STATE.user && window.APP_STATE.user.uid) || '';
 
     tbody.innerHTML = filtered.map(r => {
       const jmlTotal = (r.jmlBumil || 0) + (r.jmlBayi || 0) + (r.jmlBalita || 0) + (r.jmlRemaja || 0) + (r.jmlDewasa || 0) + (r.jmlLansia || 0);
       const gps = (r.latitude && r.longitude) ? `${r.latitude}, ${r.longitude}` : "-";
       const fotoLink = r.fotoUrl ? `<a href="${r.fotoUrl}" target="_blank" class="btn btn-xs btn-outline-primary py-0 px-2">Foto</a>` : '-';
+
+      const canModify = (prof.role === 'admin' || prof.role === 'petugas' || (r.uidKader && r.uidKader === curUid));
+      const safeNamaKK = (r.namaKK || '').replace(/'/g, "\\'");
+      const aksiHtml = canModify
+        ? `<div class="btn-group btn-group-sm">
+             <button type="button" class="btn btn-warning" title="Edit Kunjungan" onclick="bukaEditKunjungan('${r.id}')"><i class="bi bi-pencil"></i></button>
+             <button type="button" class="btn btn-danger" title="Hapus Kunjungan" onclick="hapusKunjungan('${r.id}', '${r.idKunjungan || ''}', '${safeNamaKK}')"><i class="bi bi-trash"></i></button>
+           </div>`
+        : '<span class="text-muted small">-</span>';
 
       return `<tr>
         <td>${r.idKunjungan || '-'}</td>
@@ -3044,6 +3299,7 @@
         <td>${r.perluRujukan === "Ya" ? "Ya: " + (r.keteranganRujukan || '') : "Tidak"}</td>
         <td>${r.namaKader || '-'}</td>
         <td>${fotoLink}</td>
+        <td class="no-print text-center">${aksiHtml}</td>
       </tr>`;
     }).join('');
   };
@@ -3055,7 +3311,7 @@
     const famHeaders = [
       "ID_Kunjungan", "Tanggal_Kunjungan", "Nama_KK", "Desa", "Posyandu", "Alamat",
       "Latitude", "Longitude", "Jml_Bumil", "Jml_Bayi", "Jml_Balita", "Jml_Remaja",
-      "Jml_Dewasa", "Jml_Lansia", "Kondisi_Dan_Riwayat_Penyakit", "Pemberian_Edukasi",
+      "Jml_Dewasa", "Jml_Lansia", "Status_Dan_Kondisi_Keluarga", "Pemberian_Edukasi",
       "Materi_Edukasi", "Catatan_Edukasi", "Perlu_Rujukan", "Keterangan_Rujukan", "Nama_Kader", "Foto_Drive"
     ];
     const famAoa = [famHeaders].concat(filteredFam.map(r => [
