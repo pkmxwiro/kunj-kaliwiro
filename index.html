@@ -661,11 +661,15 @@
           <div class="card-section">
             <div class="section-title">A. IDENTITAS KELUARGA &amp; TITIK LOKASI KUNJUNGAN</div>
             <div class="row g-3">
-              <div class="col-md-4">
-                <label class="form-label fw-semibold small">1. Tanggal Kunjungan *</label>
-                <input type="date" id="tglKunjungan" class="form-control">
+              <div class="col-md-3">
+                <label class="form-label fw-semibold small">1a. Tanggal Kunjungan *</label>
+                <input type="date" id="tglKunjungan" class="form-control" onchange="redrawGeotagPreview()">
               </div>
-              <div class="col-md-8">
+              <div class="col-md-2">
+                <label class="form-label fw-semibold small">1b. Jam (Geotag) *</label>
+                <input type="time" id="jamKunjungan" class="form-control" onchange="redrawGeotagPreview()">
+              </div>
+              <div class="col-md-7">
                 <label class="form-label fw-semibold small">2. Nama Kepala Keluarga (KK) *</label>
                 <input type="text" id="namaKK" class="form-control" placeholder="Nama Kepala Keluarga">
               </div>
@@ -702,6 +706,10 @@
                 <div class="col-6">
                   <input type="text" id="longitude" class="form-control form-control-sm" placeholder="Longitude (Contoh: 110.438100)" readonly>
                 </div>
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold mb-1">Alamat Geotag Foto (Otomatis dari GPS, dapat diedit manual)</label>
+                <input type="text" id="alamatGeotag" class="form-control form-control-sm" placeholder="Contoh: Petandong, Kaliwiro, Wonosobo, Jawa Tengah, Indonesia" oninput="redrawGeotagPreview()">
               </div>
               <div id="mapPicker"></div>
               <small class="text-muted d-block mt-1">*Klik tombol <b>Ambil Lokasi Saya Sekarang</b> saat berada di rumah warga, atau klik langsung pada peta untuk menentukan titik pin.</small>
@@ -2399,6 +2407,8 @@
         keteranganRujukan: document.getElementById('keteranganRujukan').value.trim(),
         namaKader: window.APP_STATE.profile ? window.APP_STATE.profile.nama : document.getElementById('namaKader').value,
         uidKader: window.APP_STATE.user ? window.APP_STATE.user.uid : "",
+        jamKunjungan: document.getElementById('jamKunjungan').value || "",
+        alamatGeotag: document.getElementById('alamatGeotag').value.trim() || alamat,
         fotoUrl: fotoUrl || (window.APP_STATE.isPreviewMode && window.SELECTED_FOTO_BASE64 ? window.SELECTED_FOTO_BASE64 : "")
       };
 
@@ -2460,6 +2470,7 @@
       document.getElementById('materiLainnya').value = '';
       document.getElementById('perluRujukan').checked = false;
       document.getElementById('keteranganRujukan').value = '';
+       setDefaultJamKunjungan();
       document.getElementById('daftarSasaranContainer').innerHTML = '';
       window.hapusFotoPilihan();
     } catch (err) {
@@ -2479,6 +2490,7 @@
   let sebaranLayerGroup = null;
   let chartInstances = {};
   window.SELECTED_FOTO_BASE64 = "";
+  window.RAW_FOTO_DATAURL = "";
 
   window.showToast = function(msg, type = "info") {
     const area = document.getElementById('toastArea');
@@ -2521,34 +2533,104 @@
     document.getElementById('loadingOverlay').style.display = 'none';
   };
 
+    function setDefaultJamKunjungan() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const jamEl = document.getElementById('jamKunjungan');
+      if (jamEl) jamEl.value = `${hh}:${mm}`;
+    }
+    setDefaultJamKunjungan();
+
   function handleFotoSelect(event) {
-    const file = event.target.files[0];
-    if (!file) { hapusFotoPilihan(); return; }
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      const img = new Image();
-      img.onload = function() {
-        const canvas = document.createElement('canvas');
-        const MAX_WIDTH = 1024;
-        let width = img.width;
-        let height = img.height;
-        if (width > MAX_WIDTH) {
-          height = Math.round((height * MAX_WIDTH) / width);
-          width = MAX_WIDTH;
-        }
-        canvas.width = width;
-        canvas.height = height;
-        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-        window.SELECTED_FOTO_BASE64 = canvas.toDataURL('image/jpeg', 0.75);
-        document.getElementById('fotoPreviewImg').src = window.SELECTED_FOTO_BASE64;
-        document.getElementById('fotoPreviewWrapper').style.display = 'block';
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
+  const file = event.target.files[0];
+  if (!file) { hapusFotoPilihan(); return; }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    window.RAW_FOTO_DATAURL = e.target.result;
+    redrawGeotagPreview();
+  };
+  reader.readAsDataURL(file);
+}
+
+window.redrawGeotagPreview = function() {
+  if (!window.RAW_FOTO_DATAURL) return;
+  const img = new Image();
+  img.onload = function() {
+    const canvas = document.createElement('canvas');
+    const MAX_WIDTH = 1024;
+    let width = img.width;
+    let height = img.height;
+    if (width > MAX_WIDTH) {
+      height = Math.round((height * MAX_WIDTH) / width);
+      width = MAX_WIDTH;
+    }
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, width, height);
+
+    // Format Tanggal & Hari dari input #tglKunjungan
+    const tglVal = document.getElementById('tglKunjungan').value;
+    const jamVal = document.getElementById('jamKunjungan').value || "08:00";
+    const dObj = tglVal ? new Date(tglVal + "T00:00:00") : new Date();
+    const hariList = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    const hariStr = hariList[dObj.getDay()];
+    const tglStr = `${String(dObj.getDate()).padStart(2,'0')}/${String(dObj.getMonth()+1).padStart(2,'0')}/${dObj.getFullYear()}`;
+
+    const lat = document.getElementById('latitude').value || "-";
+    const lng = document.getElementById('longitude').value || "-";
+    const alamatGeo = document.getElementById('alamatGeotag').value.trim() || document.getElementById('alamat').value.trim() || "-";
+
+    // Gradasi gelap di bawah foto agar teks putih terbaca jelas
+    const overlayH = Math.round(height * 0.28);
+    const grad = ctx.createLinearGradient(0, height - overlayH, 0, height);
+    grad.addColorStop(0, "rgba(0,0,0,0)");
+    grad.addColorStop(0.35, "rgba(0,0,0,0.55)");
+    grad.addColorStop(1, "rgba(0,0,0,0.82)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, height - overlayH, width, overlayH);
+
+    const pad = Math.round(width * 0.03);
+    const scale = width / 1024;
+    ctx.shadowColor = "rgba(0,0,0,0.85)";
+    ctx.shadowBlur = 6 * scale;
+    ctx.fillStyle = "#ffffff";
+
+    // Jam Besar
+    const timeFont = Math.round(64 * scale);
+    ctx.font = `bold ${timeFont}px 'Segoe UI', Arial, sans-serif`;
+    const baseTimeY = height - Math.round(88 * scale);
+    ctx.fillText(jamVal, pad, baseTimeY);
+    const timeW = ctx.measureText(jamVal).width;
+
+    // Garis Vertikal Kuning
+    const barX = pad + timeW + Math.round(14 * scale);
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(barX, baseTimeY - Math.round(52 * scale), Math.round(6 * scale), Math.round(58 * scale));
+
+    // Tanggal & Hari
+    const rightX = barX + Math.round(18 * scale);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `bold ${Math.round(25 * scale)}px 'Segoe UI', Arial, sans-serif`;
+    ctx.fillText(tglStr, rightX, baseTimeY - Math.round(28 * scale));
+    ctx.font = `${Math.round(23 * scale)}px 'Segoe UI', Arial, sans-serif`;
+    ctx.fillText(hariStr, rightX, baseTimeY - Math.round(1 * scale));
+
+    // Koordinat & Alamat
+    ctx.font = `${Math.round(22 * scale)}px 'Segoe UI', Arial, sans-serif`;
+    ctx.fillText(`Koordinat: ${lat}, ${lng}`, pad, height - Math.round(50 * scale));
+    ctx.fillText(alamatGeo, pad, height - Math.round(18 * scale));
+
+    window.SELECTED_FOTO_BASE64 = canvas.toDataURL('image/jpeg', 0.80);
+    document.getElementById('fotoPreviewImg').src = window.SELECTED_FOTO_BASE64;
+    document.getElementById('fotoPreviewWrapper').style.display = 'block';
+  };
+  img.src = window.RAW_FOTO_DATAURL;
+};
 
   window.hapusFotoPilihan = function() {
+    window.RAW_FOTO_DATAURL = "";
     window.SELECTED_FOTO_BASE64 = "";
     document.getElementById('fotoKunjunganInput').value = "";
     document.getElementById('fotoPreviewImg').src = "";
@@ -2796,15 +2878,34 @@
     pickerMap.on('click', function(e) { setPickerCoords(e.latlng.lat, e.latlng.lng); });
   }
   function setPickerCoords(lat, lng) {
-    const fLat = parseFloat(lat).toFixed(6);
-    const fLng = parseFloat(lng).toFixed(6);
-    document.getElementById('latitude').value = fLat;
-    document.getElementById('longitude').value = fLng;
-    if (!pickerMap) initPickerMap();
-    if (pickerMarker) pickerMarker.setLatLng([fLat, fLng]);
-    else pickerMarker = L.marker([fLat, fLng]).addTo(pickerMap);
-    pickerMap.setView([fLat, fLng], 17);
-  }
+  const fLat = parseFloat(lat).toFixed(6);
+  const fLng = parseFloat(lng).toFixed(6);
+  document.getElementById('latitude').value = fLat;
+  document.getElementById('longitude').value = fLng;
+  if (!pickerMap) initPickerMap();
+  if (pickerMarker) pickerMarker.setLatLng([fLat, fLng]);
+  else pickerMarker = L.marker([fLat, fLng]).addTo(pickerMap);
+  pickerMap.setView([fLat, fLng], 17);
+
+  fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${fLat}&lon=${fLng}&zoom=16&addressdetails=1`)
+    .then(r => r.json())
+    .then(data => {
+      if (data && data.address) {
+        const a = data.address;
+        const parts = [
+          a.village || a.suburb || a.hamlet || a.neighbourhood || '',
+          a.county || a.city_district || a.town || '',
+          a.city || a.regency || '',
+          a.state || '',
+          a.country || 'Indonesia'
+        ].filter(Boolean);
+        document.getElementById('alamatGeotag').value = parts.join(', ');
+      }
+      redrawGeotagPreview();
+    })
+    .catch(() => redrawGeotagPreview());
+}
+  
   function ambilLokasiGPS() {
     if (!navigator.geolocation) { window.showToast("Browser/HP Anda tidak mendukung GPS.", "warning"); return; }
     window.showLoading("Mencari titik koordinat GPS...");
@@ -3271,6 +3372,7 @@
       const safeNamaKK = (r.namaKK || '').replace(/'/g, "\\'");
       const aksiHtml = canModify
         ? `<div class="btn-group btn-group-sm">
+             <button type="button" class="btn btn-primary" title="Export Foto ke Word" onclick="exportKunjunganWord('${r.id}')"><i class="bi bi-file-earmark-word"></i></button>
              <button type="button" class="btn btn-warning" title="Edit Kunjungan" onclick="bukaEditKunjungan('${r.id}')"><i class="bi bi-pencil"></i></button>
              <button type="button" class="btn btn-danger" title="Hapus Kunjungan" onclick="hapusKunjungan('${r.id}', '${r.idKunjungan || ''}', '${safeNamaKK}')"><i class="bi bi-trash"></i></button>
            </div>`
@@ -3327,6 +3429,209 @@
     const tglFile = new Date().toISOString().slice(0, 10);
     XLSX.writeFile(wb, `Laporan_EKunjungan_Firebase_${tglFile}.xlsx`);
   };
+
+  window.exportKunjunganWord = async function(docId) {
+  const item = (window.APP_STATE.kunjunganList || []).find(x => x.id === docId);
+  if (!item) return;
+
+  if (!window.docx) {
+    window.showToast("Library docx.js belum termuat. Periksa koneksi internet Anda.", "danger");
+    return;
+  }
+
+  window.showLoading("Membuat dokumen Word (.docx)...");
+  try {
+    const {
+      Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+      ImageRun, AlignmentType, WidthType, BorderStyle, VerticalAlign
+    } = window.docx;
+
+    // Helper untuk mengambil gambar sebagai Uint8Array beserta dimensi aslinya
+    async function fetchImageData(url) {
+      if (!url) return null;
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        const arrayBuffer = await blob.arrayBuffer();
+        const uint8 = new Uint8Array(arrayBuffer);
+
+        const dims = await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve({ width: img.width, height: img.height });
+          img.onerror = () => resolve({ width: 800, height: 600 });
+          img.src = URL.createObjectURL(blob);
+        });
+        return { data: uint8, width: dims.width, height: dims.height };
+      } catch (e) {
+        console.warn("Gagal memuat gambar untuk DOCX:", e);
+        return null;
+      }
+    }
+
+    // URL Logo Google Drive ID: 1KmsrXiXSHymbYsWGHMIaZ7wVScW-dw8b
+    const logoDriveUrl = "https://lh3.googleusercontent.com/d/1KmsrXiXSHymbYsWGHMIaZ7wVScW-dw8b=w300";
+
+    // URL Foto Kunjungan (konversi link Google Drive jika perlu)
+    let fotoImgUrl = item.fotoUrl || "";
+    const driveMatch = fotoImgUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || fotoImgUrl.match(/id=([a-zA-Z0-9_-]+)/);
+    if (driveMatch) {
+      fotoImgUrl = `https://lh3.googleusercontent.com/d/${driveMatch[1]}=w1000`;
+    }
+
+    const [logoImg, fotoImg] = await Promise.all([
+      fetchImageData(logoDriveUrl),
+      fetchImageData(fotoImgUrl)
+    ]);
+
+    // Format Bulan & Tahun dari Tanggal Kunjungan
+    const bulanIndo = [
+      "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
+      "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
+    ];
+    const dObj = item.tglKunjungan ? new Date(item.tglKunjungan + "T00:00:00") : new Date();
+    const judulBulan = `${bulanIndo[dObj.getMonth()]} TAHUN ${dObj.getFullYear()}`;
+
+    // Border transparan untuk sel tabel kop surat, kecuali garis bawah tebal
+    const noBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+    const bottomThickBorder = { style: BorderStyle.SINGLE, size: 18, color: "000000" };
+
+    // Sel Logo Kiri
+    const logoCellChildren = logoImg
+      ? [new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 0, after: 0 },
+          children: [new ImageRun({ data: logoImg.data, transformation: { width: 65, height: 75 } })]
+        })]
+      : [new Paragraph({ spacing: { before: 0, after: 0 }, children: [new TextRun("")] })];
+
+    // Sel Teks Kop Surat Kanan (before: 0, after: 0)
+    const kopTextParagraphs = [
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 0, after: 0 },
+        children: [new TextRun({ text: "PEMERINTAH KABUPATEN WONOSOBO", font: "Arial", size: 26 })]
+      }),
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 0, after: 0 },
+        children: [new TextRun({ text: "DINAS KESEHATAN", font: "Arial", size: 26 })]
+      }),
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 0, after: 0 },
+        children: [new TextRun({ text: "PUSKESMAS KALIWIRO", font: "Arial", size: 30, bold: true })]
+      }),
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 0, after: 0 },
+        children: [new TextRun({ text: "Jalan Selomanik Nomor 02 Kaliwiro Jawa Tengah 56364", font: "Arial", size: 19 })]
+      }),
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 0, after: 0 },
+        children: [new TextRun({ text: "Telepon 0882-2975-8069", font: "Arial", size: 19 })]
+      }),
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 0, after: 0 },
+        children: [new TextRun({ text: "Laman puskesmas-kaliwiro.wonosobokab.go.id, Pos-el pkmkaliwiro@gmail.com", font: "Arial", size: 19 })]
+      })
+    ];
+
+    // Tabel Kop Surat
+    const kopTable = new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      rows: [
+        new TableRow({
+          children: [
+            new TableCell({
+              width: { size: 16, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.CENTER,
+              borders: { top: noBorder, left: noBorder, right: noBorder, bottom: bottomThickBorder },
+              children: logoCellChildren
+            }),
+            new TableCell({
+              width: { size: 84, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.CENTER,
+              borders: { top: noBorder, left: noBorder, right: noBorder, bottom: bottomThickBorder },
+              children: kopTextParagraphs
+            })
+          ]
+        })
+      ]
+    });
+
+    // Hitung ukuran proporsional foto dokumentasi (lebar maksimal 480px)
+    let fotoParagraph;
+    if (fotoImg) {
+      const targetW = 480;
+      const targetH = Math.round((fotoImg.height / fotoImg.width) * targetW);
+      fotoParagraph = new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 240, after: 0 },
+        children: [
+          new ImageRun({
+            data: fotoImg.data,
+            transformation: { width: targetW, height: targetH }
+          })
+        ]
+      });
+    } else {
+      fotoParagraph = new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 240, after: 0 },
+        children: [new TextRun({ text: "(Tidak ada foto dokumentasi pada kunjungan ini)", italics: true, font: "Arial", size: 22 })]
+      });
+    }
+
+    const doc = new Document({
+      sections: [{
+        properties: {
+          page: {
+            margin: { top: 850, right: 850, bottom: 850, left: 850 } // ~1.5 cm
+          }
+        },
+        children: [
+          kopTable,
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { before: 240, after: 0 },
+            children: [new TextRun({ text: "DOKUMENTASI KUNJUNGAN RUMAH KADER", font: "Arial", size: 24, bold: true })]
+          }),
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { before: 0, after: 120 },
+            children: [
+              new TextRun({
+                text: `KELUARGA ${(item.namaKK || '-').toUpperCase()} — ${(item.desa || '-').toUpperCase()} BULAN ${judulBulan}`,
+                font: "Arial",
+                size: 24,
+                bold: true
+              })
+            ]
+          }),
+          fotoParagraph
+        ]
+      }]
+    });
+
+    const blob = await Packer.toBlob(doc);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Dokumentasi_${(item.namaKK || 'Kunjungan').replace(/[^a-zA-Z0-9]/g, '_')}_${item.tglKunjungan || ''}.docx`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    window.showToast("File Word (.docx) berhasil diunduh!", "success");
+  } catch (err) {
+    window.showToast("Gagal membuat file .docx: " + err.message, "danger");
+  } finally {
+    window.hideLoading();
+  }
+};
+  
 </script>
 </body>
 </html>
