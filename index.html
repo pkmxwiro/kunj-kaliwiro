@@ -3605,7 +3605,7 @@ window.redrawGeotagPreview = function() {
             spacing: { before: 0, after: 120 },
             children: [
               new TextRun({
-                text: `KELUARGA ${(item.namaKK || '-').toUpperCase()} — ${(item.desa || '-').toUpperCase()} BULAN ${judulBulan}`,
+                text: `DESA ${(item.desa || '-').toUpperCase()} BULAN ${judulBulan}`,
                 font: "Arial",
                 size: 24,
                 bold: true
@@ -3621,7 +3621,7 @@ window.redrawGeotagPreview = function() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Dokumentasi_${(item.namaKK || 'Kunjungan').replace(/[^a-zA-Z0-9]/g, '_')}_${item.tglKunjungan || ''}.docx`;
+    a.download = `Dokumentasi Kunjungan Rumah Kader Desa_${(item.desa || '-').replace(/[^a-zA-Z0-9]/g, '_')}_${item.tglKunjungan || ''}.docx`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
