@@ -1358,6 +1358,8 @@
 
   const publicCol = (colName) => collection(db, 'artifacts', appId, 'public', 'data', colName);
   const publicDoc = (colName, id) => doc(db, 'artifacts', appId, 'public', 'data', colName, id);
+  // Dokumen tunggal terkonsolidasi untuk seluruh Master Data (Hemat Firestore Reads hingga 95%)
+  const masterBundleRef = () => publicDoc('app_settings', 'master_bundle');
 
   // State Global Aplikasi
   window.APP_STATE = {
@@ -1414,11 +1416,8 @@
     setTimeout(() => location.reload(), 900);
   };
 
-  // Mode Pratinjau Lokal
   window.enterLocalPreviewMode = function() {
     window.APP_STATE.isPreviewMode = true;
-    window.APP_STATE.sasaranLoaded = true;
-    window.APP_STATE.usersLoaded = true;
     window.APP_STATE.user = { uid: "preview-admin-01", email: "admin@posyandu.id" };
     window.APP_STATE.profile = {
       nama: "Administrator Puskesmas (Pratinjau)",
@@ -1450,34 +1449,8 @@
       { id: "preview-admin-01", nama: "Administrator Puskesmas", email: "admin@posyandu.id", role: "admin" },
       { id: "preview-kader-01", nama: "Siti Aminah", email: "siti@posyandu.id", role: "kader" }
     ];
-    window.APP_STATE.kunjunganList = [
-      {
-        id: "demo-1",
-        idKunjungan: "KJ-20261204083000",
-        tglKunjungan: new Date().toISOString().slice(0, 10),
-        namaKK: "Budi Santoso",
-        desa: "Desa Sukamaju",
-        posyandu: "Posyandu Melati 1",
-        alamat: "RT 02 / RW 01 Dusun Krajan",
-        latitude: "-7.005100",
-        longitude: "110.438100",
-        jmlBumil: 1, jmlBayi: 0, jmlBalita: 1, jmlRemaja: 0, jmlDewasa: 2, jmlLansia: 1,
-        kondisiList: ["BPJS", "Air Bersih", "Jamban Sehat", "Hipertensi"],
-        kondisiChecklist: "BPJS, Air Bersih, Jamban Sehat, Hipertensi",
-        pemberianEdukasi: "Ya",
-        materiChecklist: "Isi Piringku & Gizi Seimbang, Kepatuhan Obat Hipertensi / DM / TBC",
-        materiLainnya: "",
-        perluRujukan: "Ya",
-        keteranganRujukan: "Kontrol tekanan darah tinggi di Pustu",
-        namaKader: "Siti Aminah",
-        uidKader: "preview-admin-01",
-        fotoUrl: ""
-      }
-    ];
-    window.APP_STATE.sasaranMap["1_Ibu_Hamil"] = [
-      { id: "s1", idKunjungan: "KJ-20261204083000", tglKunjungan: new Date().toISOString().slice(0, 10), desa: "Desa Sukamaju", posyandu: "Posyandu Melati 1", namaKK: "Budi Santoso", namaSasaran: "Rina Wulandari", nik: "3301015505960001", usia: "28", values: ["Rina Wulandari", "3301015505960001", "28"] }
-    ];
-
+    window.APP_STATE.kunjunganList = [];
+    rebuildSasaranMapFromKunjungan();
     applyUserSessionUI();
     document.getElementById('sidebarConnectionBadge').innerHTML = '<i class="bi bi-eye"></i> Pratinjau';
     window.populateDesaDropdowns();
@@ -1487,52 +1460,58 @@
     window.renderCharts();
     window.renderSebaranMap();
     window.renderLaporanTable();
-    window.showToast("Masuk dalam Mode Pratinjau UI (Data lokal sementara)", "info");
+    window.showToast("Masuk dalam Mode Pratinjau UI", "info");
   };
 
   async function seedDefaultKondisiIfEmpty() {
     if (!db) return;
     try {
-      const batch = writeBatch(db);
       const defaults = [
-        { kategori: "Sanitasi", nama_opsi: "BPJS", warna_pin: "#0f766e" },
-        { kategori: "Sanitasi", nama_opsi: "Air Bersih", warna_pin: "#0f766e" },
-        { kategori: "Sanitasi", nama_opsi: "Ventilasi", warna_pin: "#0f766e" },
-        { kategori: "Sanitasi", nama_opsi: "Jamban Sehat", warna_pin: "#0f766e" },
-        { kategori: "Penyakit", nama_opsi: "ODGJ", warna_pin: "#8b5cf6" },
-        { kategori: "Penyakit", nama_opsi: "TBC", warna_pin: "#f59e0b" },
-        { kategori: "Penyakit", nama_opsi: "Diabetes", warna_pin: "#ec4899" },
-        { kategori: "Penyakit", nama_opsi: "Hipertensi", warna_pin: "#ef4444" },
-        { kategori: "Penyakit", nama_opsi: "Jantung", warna_pin: "#3b82f6" },
-        { kategori: "Penyakit", nama_opsi: "Stroke", warna_pin: "#64748b" }
+        { id: "KND01", kategori: "Sanitasi", nama_opsi: "BPJS", warna_pin: "#0f766e" },
+        { id: "KND02", kategori: "Sanitasi", nama_opsi: "Air Bersih", warna_pin: "#0f766e" },
+        { id: "KND03", kategori: "Sanitasi", nama_opsi: "Ventilasi", warna_pin: "#0f766e" },
+        { id: "KND04", kategori: "Sanitasi", nama_opsi: "Jamban Sehat", warna_pin: "#0f766e" },
+        { id: "KND05", kategori: "Penyakit", nama_opsi: "ODGJ", warna_pin: "#8b5cf6" },
+        { id: "KND06", kategori: "Penyakit", nama_opsi: "TBC", warna_pin: "#f59e0b" },
+        { id: "KND07", kategori: "Penyakit", nama_opsi: "Diabetes", warna_pin: "#ec4899" },
+        { id: "KND08", kategori: "Penyakit", nama_opsi: "Hipertensi", warna_pin: "#ef4444" },
+        { id: "KND09", kategori: "Penyakit", nama_opsi: "Jantung", warna_pin: "#3b82f6" },
+        { id: "KND10", kategori: "Penyakit", nama_opsi: "Stroke", warna_pin: "#64748b" }
       ];
-      defaults.forEach(item => {
-        const ref = doc(publicCol('master_kondisi'));
-        batch.set(ref, item);
-      });
-      await batch.commit();
+      window.APP_STATE.kondisiList = defaults;
+      await syncMasterBundleToFirestore();
       await loadMasterDataOnce();
     } catch (err) {
       console.warn("Info seed master:", err);
     }
   }
 
-  // OPTIMASI 2: Muat Data Master & Drive Config menggunakan getDocs/getDoc (sekali baca) alih-alih onSnapshot terus-menerus
+  // Simpan seluruh Master Data (Desa, Posyandu, Kondisi) dalam 1 kali penulisan dokumen tunggal
+  async function syncMasterBundleToFirestore() {
+    if (!db || window.APP_STATE.isPreviewMode) return;
+    await setDoc(masterBundleRef(), {
+      desaList: window.APP_STATE.desaList || [],
+      posyanduList: window.APP_STATE.posyanduList || [],
+      kondisiList: window.APP_STATE.kondisiList || [],
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+  }
+
+  // OPTIMASI 2: Muat seluruh Master Data & Drive Config cukup dengan 2 kali baca (2 getDoc)
   async function loadMasterDataOnce() {
     if (!db || window.APP_STATE.isPreviewMode) return;
     try {
-      const [desaSnap, posSnap, kondisiSnap, driveSnap] = await Promise.all([
-        getDocs(publicCol('master_desa')),
-        getDocs(publicCol('master_posyandu')),
-        getDocs(publicCol('master_kondisi')),
+      const [bundleSnap, driveSnap] = await Promise.all([
+        getDoc(masterBundleRef()),
         getDoc(publicDoc('app_settings', 'drive_config'))
       ]);
 
-      window.APP_STATE.desaList = desaSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      window.APP_STATE.posyanduList = posSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      window.APP_STATE.kondisiList = kondisiSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-
-      if (kondisiSnap.empty) {
+      if (bundleSnap.exists()) {
+        const data = bundleSnap.data();
+        window.APP_STATE.desaList = data.desaList || [];
+        window.APP_STATE.posyanduList = data.posyanduList || [];
+        window.APP_STATE.kondisiList = data.kondisiList || [];
+      } else {
         await seedDefaultKondisiIfEmpty();
         return;
       }
@@ -1542,10 +1521,10 @@
       }
       updateDriveConfigUI();
 
-      window.populateDesaDropdowns();
-      window.onDesaInputChange();
-      window.renderDynamicFamChecklists();
-      window.renderMasterTables();
+      if (typeof window.populateDesaDropdowns === 'function') window.populateDesaDropdowns();
+      if (typeof window.onDesaInputChange === 'function') window.onDesaInputChange();
+      if (typeof window.renderDynamicFamChecklists === 'function') window.renderDynamicFamChecklists();
+      if (typeof window.renderMasterTables === 'function') window.renderMasterTables();
     } catch (err) {
       console.error("Gagal memuat master data:", err);
     }
@@ -1567,23 +1546,45 @@
     }
   }
 
-  // OPTIMASI 3: Muat 8 koleksi sasaran hanya ketika dibutuhkan (Lazy Load) menggunakan Promise.all(getDocs)
-  window.ensureSasaranDataLoaded = async function(forceReload = false) {
-    if (!db || window.APP_STATE.isPreviewMode) return;
-    if (window.APP_STATE.sasaranLoaded && !forceReload) return;
+  // OPTIMASI 3: Bangun ulang sasaranMap langsung dari array 'sasaranList' yang sudah tertanam di dalam data_keluarga (0 tambahan reads!)
+  function rebuildSasaranMapFromKunjungan() {
+    const freshMap = {
+      "1_Ibu_Hamil": [],
+      "2_Ibu_Nifas": [],
+      "3_Bayi_0_6_Bln": [],
+      "4_Balita_Apras": [],
+      "5_Remaja": [],
+      "6_Dewasa": [],
+      "7_Lansia": [],
+      "8_TBC": []
+    };
 
-    try {
-      const keys = Object.keys(window.APP_STATE.sasaranMap);
-      const snaps = await Promise.all(keys.map(k => getDocs(publicCol('sasaran_' + k))));
-      keys.forEach((key, idx) => {
-        window.APP_STATE.sasaranMap[key] = snaps[idx].docs.map(d => ({ id: d.id, ...d.data() }));
+    (window.APP_STATE.kunjunganList || []).forEach(kj => {
+      const list = kj.sasaranList || [];
+      list.forEach((s, idx) => {
+        if (freshMap[s.sheetName]) {
+          freshMap[s.sheetName].push({
+            id: `${kj.id}_${idx}`,
+            idKunjungan: kj.idKunjungan || '',
+            tglKunjungan: kj.tglKunjungan || '',
+            desa: kj.desa || '',
+            posyandu: kj.posyandu || '',
+            namaKK: kj.namaKK || '',
+            namaSasaran: s.namaSasaran || '-',
+            nik: s.nik || '',
+            usia: s.usia || '',
+            values: s.values || []
+          });
+        }
       });
-      window.APP_STATE.sasaranLoaded = true;
-      window.renderDashboard();
-      window.renderCharts();
-    } catch (err) {
-      console.error("Gagal memuat data sasaran:", err);
-    }
+    });
+
+    window.APP_STATE.sasaranMap = freshMap;
+    window.APP_STATE.sasaranLoaded = true;
+  }
+
+  window.ensureSasaranDataLoaded = async function() {
+    rebuildSasaranMapFromKunjungan();
   };
 
   // OPTIMASI 4: Muat daftar users hanya jika pengguna adalah Admin & membuka tab Manajemen Akun
@@ -1611,7 +1612,7 @@
     window.showLoading("Menyegarkan data terbaru...");
     try {
       await loadMasterDataOnce();
-      await window.ensureSasaranDataLoaded(true);
+      rebuildSasaranMapFromKunjungan();
       if (window.APP_STATE.profile && window.APP_STATE.profile.role === 'admin') {
         await window.ensureUsersDataLoaded(true);
       }
@@ -1629,14 +1630,15 @@
     if (!db) return;
     stopRealtimeListeners();
 
-    // 1. Muat Master Data (sekali baca dari cache/server)
+    // 1. Muat Master Data (hanya 2 reads dari dokumen tunggal)
     loadMasterDataOnce();
 
-    // 2. Hanya pasang 1 listener real-time pada koleksi utama 'data_keluarga'
+    // 2. Hanya pasang 1 listener real-time pada koleksi utama 'data_keluarga' (termasuk data sasaran tertanam)
     const unsubKunjungan = onSnapshot(publicCol('data_keluarga'), (snap) => {
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       list.sort((a, b) => (b.tglKunjungan || '').localeCompare(a.tglKunjungan || ''));
       window.APP_STATE.kunjunganList = list;
+      rebuildSasaranMapFromKunjungan();
       window.renderDashboard();
       if (document.getElementById('page-grafik').classList.contains('active')) window.renderCharts();
       if (document.getElementById('page-peta').classList.contains('active')) window.renderSebaranMap();
@@ -1644,9 +1646,6 @@
     }, (err) => console.error("Error data_keluarga:", err));
 
     window.APP_STATE.unsubscribers.push(unsubKunjungan);
-
-    // 3. Muat data sasaran untuk ringkasan Dashboard awal
-    window.ensureSasaranDataLoaded();
   }
 
   function stopRealtimeListeners() {
@@ -1665,9 +1664,8 @@
         if (userSnap.exists()) {
           window.APP_STATE.profile = userSnap.data();
         } else {
-          // Cek maksimal 2 dokumen saja untuk menentukan apakah sudah ada admin (hemat reads)
-          const checkUsersSnap = await getDocs(query(publicCol('users'), limit(5)));
-          const hasAdmin = checkUsersSnap.docs.some(d => d.data().role === 'admin');
+          const allUsersSnap = await getDocs(publicCol('users'));
+          const hasAdmin = allUsersSnap.docs.some(d => d.data().role === 'admin');
           const assignedRole = hasAdmin ? 'kader' : 'admin';
 
           const initialProfile = {
@@ -1685,8 +1683,6 @@
       } else if (!window.APP_STATE.isPreviewMode) {
         window.APP_STATE.user = null;
         window.APP_STATE.profile = null;
-        window.APP_STATE.sasaranLoaded = false;
-        window.APP_STATE.usersLoaded = false;
         stopRealtimeListeners();
         document.getElementById('appContainer').style.display = 'none';
         document.getElementById('authScreen').style.display = 'flex';
@@ -1759,6 +1755,7 @@
       const isAdmin = (prof.role === 'admin');
       tabUsersNav.style.display = isAdmin ? 'block' : 'none';
       if (tabIntegrasiNav) tabIntegrasiNav.style.display = isAdmin ? 'block' : 'none';
+      if (isAdmin) window.ensureUsersDataLoaded();
     } else {
       menuMaster.style.display = 'none';
       tabUsersNav.style.display = 'none';
@@ -1802,7 +1799,6 @@
         nama, email, role, createdAt: serverTimestamp()
       });
 
-      // Update state lokal tanpa baca ulang seluruh koleksi
       window.APP_STATE.usersList.push({ id: newUid, nama, email, role });
       window.renderMasterTables();
 
@@ -1881,48 +1877,26 @@
     });
   };
 
-  // CRUD Desa & Posyandu (Update state lokal langsung tanpa baca ulang)
+  // CRUD Desa & Posyandu (Disimpan dalam 1 dokumen terkonsolidasi master_bundle)
   window.handleSaveDesa = async function() {
     const id = document.getElementById('editIdDesa').value;
     const nama = document.getElementById('inputNamaDesa').value.trim();
     if (!nama) { window.showToast("Nama Desa wajib diisi!", "warning"); return; }
 
-    if (window.APP_STATE.isPreviewMode) {
-      if (id) {
-        const d = window.APP_STATE.desaList.find(x => x.id === id);
-        if (d) d.nama_desa = nama;
-      } else {
-        window.APP_STATE.desaList.push({ id: "DS" + Date.now(), nama_desa: nama });
-      }
-      window.populateDesaDropdowns();
-      window.renderMasterTables();
-      window.resetFormDesa();
-      window.showToast("Desa disimpan (Mode Pratinjau).", "success");
-      return;
-    }
-
     window.showLoading("Menyimpan Desa...");
     try {
       if (id) {
-        await updateDoc(publicDoc('master_desa', id), { nama_desa: nama });
-        const dObj = window.APP_STATE.desaList.find(x => x.id === id);
-        if (dObj) dObj.nama_desa = nama;
-
-        const relatedPos = window.APP_STATE.posyanduList.filter(p => p.id_desa === id);
-        if (relatedPos.length > 0) {
-          const batch = writeBatch(db);
-          relatedPos.forEach(p => {
-            p.nama_desa = nama;
-            batch.update(publicDoc('master_posyandu', p.id), { nama_desa: nama });
-          });
-          await batch.commit();
-        }
+        const d = window.APP_STATE.desaList.find(x => x.id === id);
+        if (d) d.nama_desa = nama;
+        (window.APP_STATE.posyanduList || []).forEach(p => {
+          if (p.id_desa === id) p.nama_desa = nama;
+        });
         window.showToast("Data Desa berhasil diperbarui!", "success");
       } else {
-        const docRef = await addDoc(publicCol('master_desa'), { nama_desa: nama });
-        window.APP_STATE.desaList.push({ id: docRef.id, nama_desa: nama });
+        window.APP_STATE.desaList.push({ id: "DS" + Date.now(), nama_desa: nama });
         window.showToast("Desa baru berhasil ditambahkan!", "success");
       }
+      await syncMasterBundleToFirestore();
       window.populateDesaDropdowns();
       window.renderMasterTables();
       window.resetFormDesa();
@@ -1956,26 +1930,12 @@
       return;
     }
 
-    if (window.APP_STATE.isPreviewMode) {
+    window.showLoading(`Menyimpan ${toAdd.length} desa baru...`);
+    try {
       toAdd.forEach((nama, i) => {
         window.APP_STATE.desaList.push({ id: "DS" + (Date.now() + i), nama_desa: nama });
       });
-      document.getElementById('batchDesaTextarea').value = "";
-      window.populateDesaDropdowns();
-      window.renderMasterTables();
-      window.showToast(`${toAdd.length} Desa baru berhasil ditambahkan (Mode Pratinjau)!`, "success");
-      return;
-    }
-
-    window.showLoading(`Menyimpan ${toAdd.length} desa baru...`);
-    try {
-      const batch = writeBatch(db);
-      toAdd.forEach(nama => {
-        const ref = doc(publicCol('master_desa'));
-        batch.set(ref, { nama_desa: nama });
-        window.APP_STATE.desaList.push({ id: ref.id, nama_desa: nama });
-      });
-      await batch.commit();
+      await syncMasterBundleToFirestore();
       document.getElementById('batchDesaTextarea').value = "";
       window.populateDesaDropdowns();
       window.renderMasterTables();
@@ -1989,14 +1949,8 @@
 
   window.hapusDesa = function(id) {
     window.askConfirm("Hapus data desa ini?", async () => {
-      if (window.APP_STATE.isPreviewMode) {
-        window.APP_STATE.desaList = window.APP_STATE.desaList.filter(d => d.id !== id);
-        window.populateDesaDropdowns();
-        window.renderMasterTables();
-        return;
-      }
-      await deleteDoc(publicDoc('master_desa', id));
       window.APP_STATE.desaList = window.APP_STATE.desaList.filter(d => d.id !== id);
+      await syncMasterBundleToFirestore();
       window.populateDesaDropdowns();
       window.renderMasterTables();
       window.showToast("Desa berhasil dihapus.", "success");
@@ -2011,32 +1965,17 @@
 
     const [idDesa, namaDesa] = rawDesa.split("|");
 
-    if (window.APP_STATE.isPreviewMode) {
-      if (id) {
-        const p = window.APP_STATE.posyanduList.find(x => x.id === id);
-        if (p) { p.id_desa = idDesa; p.nama_desa = namaDesa; p.nama_posyandu = namaPos; }
-      } else {
-        window.APP_STATE.posyanduList.push({ id: "PS" + Date.now(), id_desa: idDesa, nama_desa: namaDesa, nama_posyandu: namaPos });
-      }
-      window.onDesaInputChange();
-      window.renderMasterTables();
-      window.resetFormPosyandu();
-      window.showToast("Posyandu disimpan (Mode Pratinjau).", "success");
-      return;
-    }
-
     window.showLoading("Menyimpan Posyandu...");
     try {
       if (id) {
-        await updateDoc(publicDoc('master_posyandu', id), { id_desa: idDesa, nama_desa: namaDesa, nama_posyandu: namaPos });
         const p = window.APP_STATE.posyanduList.find(x => x.id === id);
         if (p) { p.id_desa = idDesa; p.nama_desa = namaDesa; p.nama_posyandu = namaPos; }
         window.showToast("Data Posyandu diperbarui!", "success");
       } else {
-        const docRef = await addDoc(publicCol('master_posyandu'), { id_desa: idDesa, nama_desa: namaDesa, nama_posyandu: namaPos });
-        window.APP_STATE.posyanduList.push({ id: docRef.id, id_desa: idDesa, nama_desa: namaDesa, nama_posyandu: namaPos });
+        window.APP_STATE.posyanduList.push({ id: "PS" + Date.now(), id_desa: idDesa, nama_desa: namaDesa, nama_posyandu: namaPos });
         window.showToast("Posyandu baru ditambahkan!", "success");
       }
+      await syncMasterBundleToFirestore();
       window.onDesaInputChange();
       window.renderMasterTables();
       window.resetFormPosyandu();
@@ -2113,31 +2052,17 @@
       return;
     }
 
-    if (window.APP_STATE.isPreviewMode) {
+    window.showLoading(`Menyimpan ${itemsToAdd.length} posyandu baru...`);
+    try {
       itemsToAdd.forEach((it, idx) => {
         window.APP_STATE.posyanduList.push({ id: "PS" + (Date.now() + idx), ...it });
       });
-      document.getElementById('batchPosyanduTextarea').value = "";
-      window.onDesaInputChange();
-      window.renderMasterTables();
-      window.showToast(`${itemsToAdd.length} Posyandu berhasil ditambahkan!`, "success");
-      return;
-    }
-
-    window.showLoading(`Menyimpan ${itemsToAdd.length} posyandu baru...`);
-    try {
-      const batch = writeBatch(db);
-      itemsToAdd.forEach(it => {
-        const ref = doc(publicCol('master_posyandu'));
-        batch.set(ref, it);
-        window.APP_STATE.posyanduList.push({ id: ref.id, ...it });
-      });
-      await batch.commit();
+      await syncMasterBundleToFirestore();
       document.getElementById('batchPosyanduTextarea').value = "";
       window.onDesaInputChange();
       window.renderMasterTables();
       window.hideLoading();
-      window.showToast(`Berhasil menambahkan ${itemsToAdd.length} posyandu! (Duplikat: ${skippedDuplicate}, Desa tak cocok: ${skippedNoDesa})`, "success");
+      window.showToast(`Berhasil menambahkan ${itemsToAdd.length} posyandu dalam 1x tulis! (Duplikat: ${skippedDuplicate}, Desa tak cocok: ${skippedNoDesa})`, "success");
     } catch (err) {
       window.hideLoading();
       window.showToast("Gagal batch posyandu: " + err.message, "danger");
@@ -2146,14 +2071,8 @@
 
   window.hapusPosyandu = function(id) {
     window.askConfirm("Hapus posyandu ini?", async () => {
-      if (window.APP_STATE.isPreviewMode) {
-        window.APP_STATE.posyanduList = window.APP_STATE.posyanduList.filter(p => p.id !== id);
-        window.onDesaInputChange();
-        window.renderMasterTables();
-        return;
-      }
-      await deleteDoc(publicDoc('master_posyandu', id));
       window.APP_STATE.posyanduList = window.APP_STATE.posyanduList.filter(p => p.id !== id);
+      await syncMasterBundleToFirestore();
       window.onDesaInputChange();
       window.renderMasterTables();
       window.showToast("Posyandu berhasil dihapus.", "success");
@@ -2168,35 +2087,19 @@
 
     if (!namaOpsi) { window.showToast("Nama Opsi wajib diisi!", "warning"); return; }
 
-    if (window.APP_STATE.isPreviewMode) {
+    window.showLoading("Menyimpan opsi kondisi...");
+    try {
       if (id) {
         const k = window.APP_STATE.kondisiList.find(x => x.id === id);
         if (k) { k.kategori = kategori; k.nama_opsi = namaOpsi; k.warna_pin = warnaPin; }
       } else {
         window.APP_STATE.kondisiList.push({ id: "KND" + Date.now(), kategori, nama_opsi: namaOpsi, warna_pin: warnaPin });
       }
-      window.renderDynamicFamChecklists();
-      window.renderMasterTables();
+      await syncMasterBundleToFirestore();
+      if (typeof window.renderDynamicFamChecklists === 'function') window.renderDynamicFamChecklists();
+      if (typeof window.renderMasterTables === 'function') window.renderMasterTables();
       window.resetFormKondisi();
-      window.showToast("Opsi kondisi disimpan (Mode Pratinjau).", "success");
-      return;
-    }
-
-    window.showLoading("Menyimpan opsi kondisi...");
-    try {
-      if (id) {
-        await updateDoc(publicDoc('master_kondisi', id), { kategori, nama_opsi: namaOpsi, warna_pin: warnaPin });
-        const k = window.APP_STATE.kondisiList.find(x => x.id === id);
-        if (k) { k.kategori = kategori; k.nama_opsi = namaOpsi; k.warna_pin = warnaPin; }
-        window.showToast("Opsi kondisi diperbarui!", "success");
-      } else {
-        const docRef = await addDoc(publicCol('master_kondisi'), { kategori, nama_opsi: namaOpsi, warna_pin: warnaPin });
-        window.APP_STATE.kondisiList.push({ id: docRef.id, kategori, nama_opsi: namaOpsi, warna_pin: warnaPin });
-        window.showToast("Opsi kondisi baru ditambahkan!", "success");
-      }
-      window.renderDynamicFamChecklists();
-      window.renderMasterTables();
-      window.resetFormKondisi();
+      window.showToast("Opsi kondisi berhasil disimpan!", "success");
     } catch (err) {
       window.showToast("Error: " + err.message, "danger");
     }
@@ -2205,14 +2108,8 @@
 
   window.hapusKondisi = function(id) {
     window.askConfirm("Hapus opsi kondisi ini?", async () => {
-      if (window.APP_STATE.isPreviewMode) {
-        window.APP_STATE.kondisiList = window.APP_STATE.kondisiList.filter(k => k.id !== id);
-        window.renderDynamicFamChecklists();
-        window.renderMasterTables();
-        return;
-      }
-      await deleteDoc(publicDoc('master_kondisi', id));
       window.APP_STATE.kondisiList = window.APP_STATE.kondisiList.filter(k => k.id !== id);
+      await syncMasterBundleToFirestore();
       window.renderDynamicFamChecklists();
       window.renderMasterTables();
       window.showToast("Opsi kondisi berhasil dihapus.", "success");
@@ -2229,7 +2126,9 @@
 
     if (window.APP_STATE.isPreviewMode) {
       window.APP_STATE.driveConfig = { webhookUrl, secretToken };
-      updateDriveConfigUI();
+      document.getElementById('driveStatusBadge').innerHTML = webhookUrl
+        ? '<i class="bi bi-google text-success"></i> Drive: Terhubung'
+        : '<i class="bi bi-google text-warning"></i> Drive: Belum Diatur';
       window.showToast("Konfigurasi Drive disimpan (Mode Pratinjau).", "success");
       return;
     }
@@ -2398,6 +2297,7 @@
       if (idx >= 0) {
         window.APP_STATE.kunjunganList[idx] = { ...window.APP_STATE.kunjunganList[idx], ...payload };
       }
+      rebuildSasaranMapFromKunjungan();
       window.renderDashboard();
       window.renderCharts();
       window.renderSebaranMap();
@@ -2422,9 +2322,7 @@
     window.askConfirm(`Hapus data kunjungan keluarga "${namaKK}" (${idKunjungan}) beserta detail sasarannya?`, async () => {
       if (window.APP_STATE.isPreviewMode) {
         window.APP_STATE.kunjunganList = window.APP_STATE.kunjunganList.filter(x => x.id !== docId);
-        Object.keys(window.APP_STATE.sasaranMap).forEach(k => {
-          window.APP_STATE.sasaranMap[k] = (window.APP_STATE.sasaranMap[k] || []).filter(s => s.idKunjungan !== idKunjungan);
-        });
+        rebuildSasaranMapFromKunjungan();
         window.renderDashboard();
         window.renderCharts();
         window.renderSebaranMap();
@@ -2435,20 +2333,7 @@
 
       window.showLoading("Menghapus data kunjungan...");
       try {
-        await window.ensureSasaranDataLoaded();
-        const batch = writeBatch(db);
-        batch.delete(publicDoc('data_keluarga', docId));
-
-        for (const key of Object.keys(window.APP_STATE.sasaranMap)) {
-          const matchingSasaran = (window.APP_STATE.sasaranMap[key] || []).filter(s => s.idKunjungan === idKunjungan);
-          matchingSasaran.forEach(s => {
-            batch.delete(publicDoc('sasaran_' + key, s.id));
-          });
-          window.APP_STATE.sasaranMap[key] = (window.APP_STATE.sasaranMap[key] || []).filter(s => s.idKunjungan !== idKunjungan);
-        }
-
-        await batch.commit();
-        window.renderDashboard();
+        await deleteDoc(publicDoc('data_keluarga', docId));
         window.hideLoading();
         window.showToast("Data kunjungan & detail sasaran berhasil dihapus.", "success");
       } catch (err) {
@@ -2554,44 +2439,26 @@
         });
         sasaranToSave.push({
           sheetName,
-          data: {
-            idKunjungan,
-            tglKunjungan,
-            desa,
-            posyandu,
-            namaKK,
-            namaSasaran: values[0] || "-",
-            nik: values[1] || "",
-            usia: values[2] || "",
-            values
-          }
+          namaSasaran: values[0] || "-",
+          nik: values[1] || "",
+          usia: values[2] || "",
+          values
         });
       });
 
+      // Tanamkan langsung array sasaranList ke dalam dokumen kunjungan utama (1 Write, 0 koleksi terpisah!)
+      docData.sasaranList = sasaranToSave;
+
       if (window.APP_STATE.isPreviewMode) {
         window.APP_STATE.kunjunganList.unshift({ id: "local-" + Date.now(), ...docData });
-        sasaranToSave.forEach(s => {
-          window.APP_STATE.sasaranMap[s.sheetName].push({ id: "sas-" + Date.now(), ...s.data });
-        });
+        rebuildSasaranMapFromKunjungan();
         window.renderDashboard();
         window.renderCharts();
         window.renderSebaranMap();
         window.renderLaporanTable();
       } else {
-        const batch = writeBatch(db);
         docData.createdAt = serverTimestamp();
-        const famRef = doc(publicCol('data_keluarga'));
-        batch.set(famRef, docData);
-
-        sasaranToSave.forEach(s => {
-          s.data.createdAt = serverTimestamp();
-          const sasRef = doc(publicCol('sasaran_' + s.sheetName));
-          batch.set(sasRef, s.data);
-          window.APP_STATE.sasaranMap[s.sheetName].push({ id: sasRef.id, ...s.data });
-        });
-
-        await batch.commit();
-        window.renderDashboard();
+        await addDoc(publicCol('data_keluarga'), docData);
       }
 
       window.hideLoading();
@@ -2616,10 +2483,15 @@
       window.showToast("Gagal menyimpan: " + err.message, "danger");
     }
   };
+
+  // Sinkronkan UI jika script UI sudah selesai dimuat sebelum modul Firebase selesai membaca
+  if (typeof window.populateDesaDropdowns === 'function') window.populateDesaDropdowns();
+  if (typeof window.renderDynamicFamChecklists === 'function') window.renderDynamicFamChecklists();
+  if (typeof window.renderMasterTables === 'function') window.renderMasterTables();
 </script>
 
 <!-- ========================================================================= -->
-<!-- LOGIKA UI, PETA LEAFLET (OSM), GRAFIK CHART.JS & EXPORT EXCEL/WORD        -->
+<!-- LOGIKA UI, PETA LEAFLET, GRAFIK CHART.JS & EXPORT EXCEL/WORD              -->
 <!-- ========================================================================= -->
 <script>
   let pickerMap = null;
@@ -2784,7 +2656,7 @@
     document.getElementById('sidebarBackdrop').classList.toggle('show');
   }
 
-  async function switchPage(pageId, btnEl) {
+  function switchPage(pageId, btnEl) {
     document.querySelectorAll('.page-view').forEach(el => el.classList.remove('active'));
     document.getElementById('page-' + pageId).classList.add('active');
 
@@ -2801,15 +2673,12 @@
     if (pageId === 'input') {
       setTimeout(() => { initPickerMap(); pickerMap.invalidateSize(); }, 200);
     } else if (pageId === 'peta') {
-      if (window.ensureSasaranDataLoaded) await window.ensureSasaranDataLoaded();
       setTimeout(() => { renderSebaranMap(); sebaranMap.invalidateSize(); }, 200);
     } else if (pageId === 'grafik') {
-      if (window.ensureSasaranDataLoaded) await window.ensureSasaranDataLoaded();
       renderCharts();
     } else if (pageId === 'laporan') {
       renderLaporanTable();
     } else if (pageId === 'pengaturan') {
-      if (window.ensureUsersDataLoaded) await window.ensureUsersDataLoaded();
       renderMasterTables();
     }
   }
@@ -3012,6 +2881,7 @@
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(pickerMap);
     pickerMap.on('click', function(e) { setPickerCoords(e.latlng.lat, e.latlng.lng); });
   }
+
   function setPickerCoords(lat, lng) {
     const fLat = parseFloat(lat).toFixed(6);
     const fLng = parseFloat(lng).toFixed(6);
@@ -3531,13 +3401,7 @@
     }).join('');
   };
 
-  window.exportToExcel = async function() {
-    if (window.ensureSasaranDataLoaded) {
-      window.showLoading("Menyiapkan seluruh data sasaran untuk Excel...");
-      await window.ensureSasaranDataLoaded();
-      window.hideLoading();
-    }
-
+  window.exportToExcel = function() {
     const wb = XLSX.utils.book_new();
     const filteredFam = getFilteredFamRows();
 
