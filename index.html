@@ -12,11 +12,10 @@
   <!-- Leaflet Maps CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
-  <!-- Chart.js, SheetJS (XLSX), & Leaflet JS -->
+  <!-- Chart.js, SheetJS (XLSX), Leaflet JS & Docx.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- Library docx.js untuk membuat file .docx asli -->
   <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
 
   <style>
@@ -289,6 +288,28 @@
       max-width: 370px;
     }
 
+    /* Multi-Foto Preview Grid */
+    .multi-foto-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .foto-thumb-card {
+      position: relative;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .foto-thumb-card img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      display: block;
+    }
+
     @media print {
       .sidebar, .topbar, .no-print { display: none !important; }
       .main-wrapper { margin-left: 0 !important; }
@@ -319,6 +340,24 @@
           <button type="button" class="btn btn-light btn-sm px-3 rounded-3" data-bs-dismiss="modal">Batal</button>
           <button type="button" class="btn btn-danger btn-sm px-3 rounded-3 fw-semibold" id="confirmModalYesBtn">Ya, Lanjutkan</button>
         </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal View Detail Kunjungan -->
+<div class="modal fade" id="viewDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header bg-info bg-opacity-15 border-0">
+        <h6 class="modal-title fw-bold text-dark"><i class="bi bi-eye-fill text-info me-1"></i> Detail Lengkap Kunjungan Rumah Kader</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="viewDetailModalBody">
+        <!-- Konten detail dimuat dinamis -->
+      </div>
+      <div class="modal-footer border-0 bg-light">
+        <button type="button" class="btn btn-secondary btn-sm rounded-3 px-3" data-bs-dismiss="modal">Tutup</button>
       </div>
     </div>
   </div>
@@ -390,6 +429,15 @@
             <label class="form-label small fw-semibold">Alamat Lengkap *</label>
             <input type="text" id="editKjAlamat" class="form-control form-control-sm">
           </div>
+          <div class="col-md-12">
+            <label class="form-label small fw-semibold text-primary">Kategori Hasil Kunjungan Sasaran *</label>
+            <select id="editKjKategori" class="form-select form-select-sm">
+              <option value="Sudah mendapatkan pelayanan kesehatan">Sudah mendapatkan pelayanan kesehatan</option>
+              <option value="Belum mendapat pelayanan kesehatan">Belum mendapat pelayanan kesehatan</option>
+              <option value="Ketidakpatuhan dalam pengobatan">Ketidakpatuhan dalam pengobatan</option>
+              <option value="Tanda bahaya">Tanda bahaya</option>
+            </select>
+          </div>
           <div class="col-md-6">
             <label class="form-label small fw-semibold">Latitude GPS</label>
             <input type="text" id="editKjLat" class="form-control form-control-sm" placeholder="-7.005100">
@@ -403,15 +451,15 @@
             <label class="form-label small fw-bold text-teal mb-1">Jumlah Anggota Keluarga (Orang)</label>
             <div class="row g-2">
               <div class="col-4 col-md-2">
-                <label class="form-label small mb-0">Bumil</label>
+                <label class="form-label small mb-0">Ibu Hamil</label>
                 <input type="number" id="editKjBumil" class="form-control form-control-sm" min="0">
               </div>
               <div class="col-4 col-md-2">
-                <label class="form-label small mb-0">Bayi</label>
+                <label class="form-label small mb-0">Bayi 0-6 Bln</label>
                 <input type="number" id="editKjBayi" class="form-control form-control-sm" min="0">
               </div>
               <div class="col-4 col-md-2">
-                <label class="form-label small mb-0">Balita</label>
+                <label class="form-label small mb-0">Balita/Apras</label>
                 <input type="number" id="editKjBalita" class="form-control form-control-sm" min="0">
               </div>
               <div class="col-4 col-md-2">
@@ -469,7 +517,7 @@
 </div>
 
 <!-- ======================================================================= -->
-<!-- LAYAR LOGIN (KHUSUS AKUN TERDAFTAR - TANPA TAB DAFTAR BARU PUBLIK)       -->
+<!-- LAYAR LOGIN                                                             -->
 <!-- ======================================================================= -->
 <div id="authScreen">
   <div class="auth-card">
@@ -477,8 +525,8 @@
       <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2" style="width:66px; height:66px; background:#f0fdfa; color:#0f766e;">
         <i class="bi bi-heart-pulse-fill fs-1"></i>
       </div>
-      <h4 class="fw-bold text-dark mb-1">Kunjungan Kader </h4>
-      <p class="text-muted small mb-0">Posyandu ILP &bull; Puskesmas Kaliwiro </p>
+      <h4 class="fw-bold text-dark mb-1">Kunjungan Kader</h4>
+      <p class="text-muted small mb-0">Posyandu ILP &bull; Puskesmas Kaliwiro</p>
     </div>
 
     <div id="firebaseNotConfiguredAlert" class="alert alert-warning small rounded-3 py-2 mb-3" style="display:none;">
@@ -588,7 +636,7 @@
       </div>
     </header>
 
-    <div class="container-fluid p-3 p-md-4" style="max-width: 1220px;">
+    <div class="container-fluid p-3 p-md-4" style="max-width: 1320px;">
 
       <!-- =================================================================== -->
       <!-- HALAMAN 1: DASHBOARD                                                -->
@@ -644,7 +692,7 @@
                   <th>Desa</th>
                   <th>Posyandu</th>
                   <th>Alamat</th>
-                  <th>Lokasi GPS</th>
+                  <th>Kategori</th>
                   <th>Foto</th>
                   <th>Rujukan</th>
                   <th>Kader</th>
@@ -691,7 +739,7 @@
                 </select>
               </div>
               <div class="col-md-4">
-                <label class="form-label fw-semibold small">5. Alamat Lengkap *</label>
+                <label class="form-label fw-semibold small">5. Alamat Lengkap (RT, RW) *</label>
                 <input type="text" id="alamat" class="form-control" placeholder="RT / RW / Dusun">
               </div>
             </div>
@@ -724,7 +772,7 @@
             <div class="sub-group-title mt-4">Jumlah Anggota Keluarga (Orang)</div>
             <div class="row g-2">
               <div class="col-6 col-md-4">
-                <label class="form-label small mb-1">Bumil / Bufas / Busui</label>
+                <label class="form-label small mb-1">Ibu Hamil / Bufas / Busui</label>
                 <div class="input-group input-group-sm">
                   <input type="number" id="jmlBumil" class="form-control" min="0" value="0">
                   <span class="input-group-text">orang</span>
@@ -745,7 +793,7 @@
                 </div>
               </div>
               <div class="col-6 col-md-4">
-                <label class="form-label small mb-1">Remaja 7–18 th</label>
+                <label class="form-label small mb-1">Anak Usia Sekolah / Remaja 7–18 th</label>
                 <div class="input-group input-group-sm">
                   <input type="number" id="jmlRemaja" class="form-control" min="0" value="0">
                   <span class="input-group-text">orang</span>
@@ -775,7 +823,22 @@
           <!-- Bagian B: Checklist 8 Sasaran Spesifik -->
           <div class="card-section" style="border-top-color: #0284c7;">
             <div class="section-title" style="color: #0284c7;">B. CHECKLIST SASARAN YANG DIKUNJUNGI (8 KELOMPOK SIKLUS HIDUP)</div>
-            <p class="text-muted small mb-3">Pilih kelompok sasaran dan klik <strong>+ Tambah Sasaran</strong> untuk memunculkan formulir pemeriksaan detail (bisa menambah lebih dari 1 sasaran per rumah).</p>
+
+            <!-- Dropdown Kategori Kunjungan di Atas Pilihan Sasaran -->
+            <div class="mb-3 p-3 bg-light rounded-3 border border-info border-opacity-50">
+              <label class="form-label fw-bold text-dark small mb-1">
+                <i class="bi bi-tag-fill text-primary me-1"></i> Kategori Hasil Kunjungan Sasaran *
+              </label>
+              <select id="kategoriKunjunganSasaran" class="form-select">
+                <option value="Sudah mendapatkan pelayanan kesehatan">Sudah mendapatkan pelayanan kesehatan</option>
+                <option value="Belum mendapat pelayanan kesehatan">Belum mendapat pelayanan kesehatan</option>
+                <option value="Ketidakpatuhan dalam pengobatan">Ketidakpatuhan dalam pengobatan</option>
+                <option value="Tanda bahaya">Tanda bahaya</option>
+              </select>
+              <small class="text-muted d-block mt-1">Pilih kategori tindak lanjut/kondisi pelayanan kesehatan sasaran yang dikunjungi agar terekap di Laporan &amp; Export Excel.</small>
+            </div>
+
+            <p class="text-muted small mb-2">Pilih kelompok sasaran dan klik <strong>+ Tambah Sasaran</strong> untuk memunculkan formulir pemeriksaan detail (bisa menambah lebih dari 1 sasaran per rumah).</p>
 
             <div class="row g-2 mb-3">
               <div class="col-md-8">
@@ -798,7 +861,7 @@
             <div id="daftarSasaranContainer"></div>
           </div>
 
-          <!-- Bagian C: Edukasi, Rujukan & Upload Foto Google Drive -->
+          <!-- Bagian C: Edukasi, Rujukan & Upload Multi-Foto Google Drive -->
           <div class="card-section" style="border-top-color: #d97706;">
             <div class="section-title" style="color: #b45309;">C. PEMBERIAN EDUKASI, TINDAK LANJUT &amp; FOTO DOKUMENTASI</div>
 
@@ -812,7 +875,7 @@
               <div class="col-md-6">
                 <div class="chk-box" style="background: #fef2f2; border-color: #fecaca;" onclick="toggleChk('perluRujukan')">
                   <input type="checkbox" id="perluRujukan" onclick="event.stopPropagation()">
-                  <label for="perluRujukan" class="fw-bold text-danger" onclick="event.stopPropagation()">Perlu Rujukan / Lapor ke Nakes / Puskesmas</label>
+                  <label for="perluRujukan" class="fw-bold text-danger" onclick="event.stopPropagation()">Perlu Rujukan / Lapor ke Nakes / Pustu / Puskesmas</label>
                 </div>
               </div>
             </div>
@@ -834,22 +897,22 @@
                 <input type="text" id="namaKader" class="form-control bg-light fw-bold" readonly>
               </div>
 
-              <!-- Upload Foto ke Google Drive -->
+              <!-- Upload Multi-Foto ke Google Drive -->
               <div class="col-md-12">
                 <div class="p-3 bg-light rounded-3 border">
-                  <label class="form-label fw-bold text-dark mb-1">
-                    <i class="bi bi-camera-fill text-primary"></i> Upload Foto Dokumentasi Kunjungan (Google Drive)
-                  </label>
-                  <input type="file" id="fotoKunjunganInput" class="form-control" accept="image/*" onchange="handleFotoSelect(event)">
-                  <small class="text-muted d-block mt-1">Pastikan Foto Tidak ada Tagging Foto, Jika ada tagging foto tagging akan tertimpa</small>
+                  <div class="d-flex flex-wrap justify-content-between align-items-center mb-1">
+                    <label class="form-label fw-bold text-dark mb-0">
+                      <i class="bi bi-images text-primary"></i> Upload Foto Dokumentasi Kunjungan (Bisa Lebih dari 1 Foto)
+                    </label>
+                    <button type="button" id="btnHapusSemuaFoto" class="btn btn-xs btn-outline-danger py-0 px-2" style="display:none;" onclick="hapusSemuaFotoPilihan()">
+                      Hapus Semua Foto
+                    </button>
+                  </div>
+                  <input type="file" id="fotoKunjunganInput" class="form-control" accept="image/*" multiple onchange="handleMultiFotoSelect(event)">
+                  <small class="text-muted d-block mt-1">Anda dapat memilih lebih dari 1 foto sekaligus (atau menambah foto lagi). Setiap foto otomatis diberi stamp tanggal, jam, koordinat, &amp; alamat geotag.</small>
 
-                  <div id="fotoPreviewWrapper" class="mt-2" style="display: none;">
-                    <div class="position-relative d-inline-block">
-                      <img id="fotoPreviewImg" src="" alt="Preview Foto" class="img-thumbnail rounded-3" style="max-height: 210px;">
-                      <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 rounded-circle" onclick="hapusFotoPilihan()" title="Hapus Foto">
-                        <i class="bi bi-x-lg"></i>
-                      </button>
-                    </div>
+                  <div id="fotoPreviewWrapper" class="mt-3" style="display: none;">
+                    <div id="multiFotoPreviewGrid" class="multi-foto-grid"></div>
                   </div>
                 </div>
               </div>
@@ -924,28 +987,37 @@
       <!-- =================================================================== -->
       <div id="page-laporan" class="page-view">
         <div class="card-section no-print">
-          <div class="section-title">Filter Laporan &amp; Export Multi-Sheet Excel (.xlsx)</div>
+          <div class="section-title">Filter Laporan (Per Desa &amp; Per Posyandu), Export Excel &amp; Export Foto Word</div>
           <div class="row g-2 align-items-end">
-            <div class="col-md-3">
+            <div class="col-md-2">
               <label class="form-label small fw-semibold">Dari Tanggal</label>
               <input type="date" id="filterTglMulai" class="form-control form-control-sm">
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
               <label class="form-label small fw-semibold">Sampai Tanggal</label>
               <input type="date" id="filterTglAkhir" class="form-control form-control-sm">
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
               <label class="form-label small fw-semibold">Desa</label>
-              <select id="filterDesaLaporan" class="form-select form-select-sm">
+              <select id="filterDesaLaporan" class="form-select form-select-sm" onchange="onFilterDesaLaporanChange()">
                 <option value="">Semua Desa</option>
               </select>
             </div>
-            <div class="col-md-3 d-flex gap-2">
-              <button type="button" class="btn btn-primary btn-sm w-100 fw-semibold rounded-3" onclick="renderLaporanTable()">
+            <div class="col-md-2">
+              <label class="form-label small fw-semibold">Posyandu</label>
+              <select id="filterPosyanduLaporan" class="form-select form-select-sm" onchange="renderLaporanTable()">
+                <option value="">Semua Posyandu</option>
+              </select>
+            </div>
+            <div class="col-md-4 d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary btn-sm fw-semibold rounded-3" onclick="renderLaporanTable()">
                 <i class="bi bi-funnel"></i> Filter
               </button>
-              <button type="button" class="btn btn-success btn-sm w-100 fw-semibold rounded-3" onclick="exportToExcel()">
+              <button type="button" class="btn btn-success btn-sm fw-semibold rounded-3" onclick="exportToExcel()" title="Export Laporan Excel (Per Desa & Posyandu)">
                 <i class="bi bi-file-earmark-excel"></i> Excel
+              </button>
+              <button type="button" class="btn btn-info text-white btn-sm fw-semibold rounded-3" onclick="exportFilteredPhotosToWord()" title="Export Foto Dokumentasi (2 Foto per Halaman) Sesuai Filter Desa & Posyandu">
+                <i class="bi bi-file-earmark-word"></i> Word Foto (2/Hal)
               </button>
               <button type="button" class="btn btn-outline-dark btn-sm rounded-3" onclick="window.print()" title="Cetak Laporan">
                 <i class="bi bi-printer"></i>
@@ -955,28 +1027,31 @@
         </div>
 
         <div class="card-section">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <div class="section-title mb-0 border-0 pb-0">Data Rekapitulasi Kunjungan Rumah</div>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <div class="section-title mb-0 border-0 pb-0">Data Rekapitulasi Kunjungan Rumah</div>
+              <small class="text-muted" id="laporanFilterInfo">Menampilkan seluruh Desa &amp; Posyandu</small>
+            </div>
             <span class="badge bg-secondary" id="laporanCountBadge">0 Data</span>
           </div>
           <div class="table-responsive">
-            <table class="table table-bordered table-striped table-sm align-middle" style="font-size: 0.85rem;">
-              <thead class="table-dark">
+            <table class="table table-bordered table-striped table-sm align-middle text-center" style="font-size: 0.82rem;">
+              <thead class="table-dark align-middle">
                 <tr>
-                  <th>ID Kunjungan</th>
-                  <th>Tanggal</th>
+                  <th>NO</th>
+                  <th>Tanggal kunjungan rumah</th>
+                  <th>Desa / Posyandu</th>
+                  <th>Alamat Lengkap (RT, RW)</th>
                   <th>Nama KK</th>
-                  <th>Desa</th>
-                  <th>Posyandu</th>
-                  <th>Alamat</th>
-                  <th>Koordinat</th>
-                  <th>Jml Anggota</th>
-                  <th>Status &amp; Kondisi</th>
-                  <th>Edukasi</th>
-                  <th>Rujukan</th>
-                  <th>Kader</th>
-                  <th>Foto</th>
-                  <th class="no-print" style="width: 95px;">Aksi</th>
+                  <th>Ibu Hamil</th>
+                  <th>Bayi/ balita/ Apras</th>
+                  <th>Anak Usia Sekolah/ Remaja</th>
+                  <th>Dewasa</th>
+                  <th>Lansia</th>
+                  <th style="min-width:170px;">Kategori (belum mendapatkan pelayanan kesehatan / ketidakpatuhan dalam pengobatan / tanda bahaya / sudah mendapatkan)</th>
+                  <th>Edukasi (ya/tidak)</th>
+                  <th>Rujuk (Pustu/Puskesmas)</th>
+                  <th class="no-print" style="min-width: 140px;">Aksi</th>
                 </tr>
               </thead>
               <tbody id="laporanTableBody"></tbody>
@@ -1033,10 +1108,9 @@
                 </div>
               </div>
 
-              <!-- Input Batch Desa -->
               <div class="p-3 mb-4 bg-light rounded-3 border border-success border-opacity-25">
                 <div class="fw-bold text-success small mb-1"><i class="bi bi-list-ul me-1"></i> Input Batch Desa (Sekaligus Banyak)</div>
-                <p class="text-muted small mb-2">Salin-tempel (copy-paste) daftar nama desa dari Excel/Word/Notepad (<b>satu nama desa per baris</b>). Data yang sudah ada otomatis dilewati (anti-duplikat).</p>
+                <p class="text-muted small mb-2">Salin-tempel daftar nama desa (<b>satu nama desa per baris</b>). Data duplikat otomatis dilewati.</p>
                 <textarea id="batchDesaTextarea" class="form-control form-control-sm mb-2" rows="4" placeholder="Desa Sukamaju&#10;Desa Makmur Jaya&#10;Desa Sumber Rejo"></textarea>
                 <button type="button" onclick="handleSaveBatchDesa()" class="btn btn-outline-success btn-sm fw-semibold rounded-3">
                   <i class="bi bi-cloud-upload me-1"></i> Simpan Batch Desa
@@ -1078,15 +1152,14 @@
                 </div>
               </div>
 
-              <!-- Input Batch Posyandu -->
               <div class="p-3 mb-4 bg-light rounded-3 border border-primary border-opacity-25">
                 <div class="fw-bold text-primary small mb-1"><i class="bi bi-list-check me-1"></i> Input Batch Posyandu (Sekaligus Banyak)</div>
                 <p class="text-muted small mb-2">
                   Mendukung <b>2 cara pengisian</b>:
-                  <br>1. <b>Mode 1 Desa:</b> Pilih desa pada dropdown di atas, lalu tempel nama posyandu per baris (contoh: <code>Posyandu Melati 1</code>).
-                  <br>2. <b>Mode Lintas Desa (Excel/CSV):</b> Tempel 2 kolom sekaligus dengan format <code>Nama Desa, Nama Posyandu</code> atau salin langsung 2 kolom dari Excel (dipisah Tab).
+                  <br>1. <b>Mode 1 Desa:</b> Pilih desa pada dropdown di atas, lalu tempel nama posyandu per baris.
+                  <br>2. <b>Mode Lintas Desa (Excel/CSV):</b> Tempel 2 kolom sekaligus dengan format <code>Nama Desa, Nama Posyandu</code>.
                 </p>
-                <textarea id="batchPosyanduTextarea" class="form-control form-control-sm mb-2" rows="4" placeholder="Contoh Mode 2 Kolom:&#10;Desa Sukamaju, Posyandu Melati 1&#10;Desa Sukamaju, Posyandu Melati 2&#10;Desa Makmur Jaya, Posyandu Mawar 1"></textarea>
+                <textarea id="batchPosyanduTextarea" class="form-control form-control-sm mb-2" rows="4" placeholder="Desa Sukamaju, Posyandu Melati 1&#10;Desa Sukamaju, Posyandu Melati 2"></textarea>
                 <button type="button" onclick="handleSaveBatchPosyandu()" class="btn btn-outline-primary btn-sm fw-semibold rounded-3">
                   <i class="bi bi-cloud-upload me-1"></i> Simpan Batch Posyandu
                 </button>
@@ -1112,7 +1185,6 @@
           <div class="tab-pane fade" id="tabKondisi">
             <div class="card-section">
               <div class="section-title">Kelola Opsi Checkbox Status &amp; Kondisi Keluarga</div>
-              <p class="text-muted small mb-3">Setiap perubahan otomatis memperbarui formulir Input Kunjungan, Grafik Analisis, dan Legenda Warna Peta Sebaran secara real-time.</p>
               <div class="row g-2 mb-3 align-items-center">
                 <input type="hidden" id="editIdKondisi">
                 <div class="col-md-3">
@@ -1152,11 +1224,10 @@
             </div>
           </div>
 
-          <!-- TAB 4: MANAJEMEN AKUN (KHUSUS ADMIN - SECONDARY FIREBASE APP) -->
+          <!-- TAB 4: MANAJEMEN AKUN -->
           <div class="tab-pane fade" id="tabUsers">
             <div class="card-section">
               <div class="section-title">Tambah Akun Kader / Petugas Baru (Khusus Admin)</div>
-              <p class="text-muted small mb-3">Pembuatan akun menggunakan instance Firebase kedua yang terisolasi sehingga sesi login Admin Anda tidak terputus.</p>
               <div class="row g-2 mb-4">
                 <div class="col-md-3">
                   <label class="form-label small fw-semibold mb-1">Nama Lengkap *</label>
@@ -1202,11 +1273,10 @@
             </div>
           </div>
 
-          <!-- TAB 5: INTEGRASI GOOGLE DRIVE & KONFIGURASI FIREBASE (KHUSUS ADMIN) -->
+          <!-- TAB 5: INTEGRASI GOOGLE DRIVE & KONFIGURASI FIREBASE -->
           <div class="tab-pane fade" id="tabIntegrasi">
             <div class="card-section">
               <div class="section-title">1. Integrasi Google Drive Webhook (Penyimpanan Foto)</div>
-              <p class="text-muted small">Unggah foto dikirim ke folder <b>Foto_Kunjungan_Kader</b> di Google Drive via Apps Script Web App dengan validasi Secret Token.</p>
               <div class="row g-3 mb-4">
                 <div class="col-md-8">
                   <label class="form-label fw-semibold small">Google Apps Script Web App URL (<code>/exec</code>)</label>
@@ -1224,7 +1294,6 @@
               </div>
 
               <div class="section-title">2. Konfigurasi Firebase Lokal (Opsional)</div>
-              <p class="text-muted small">Tempelkan objek JSON <code>firebaseConfig</code> jika ingin menimpa konfigurasi bawaan pada browser ini:</p>
               <div class="mb-2">
                 <textarea id="customFirebaseConfigJson" class="form-control font-monospace small" rows="6" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}'></textarea>
               </div>
@@ -1302,12 +1371,8 @@
     addDoc,
     updateDoc,
     deleteDoc,
-    writeBatch,
     onSnapshot,
     collection,
-    query,
-    orderBy,
-    limit,
     serverTimestamp
   } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
@@ -1347,7 +1412,6 @@
   if (isFirebaseConfigured) {
     app = initializeApp(activeFirebaseConfig);
     auth = getAuth(app);
-    // OPTIMASI 1: Aktifkan Cache Lokal Persisten (IndexedDB) agar refresh tidak mengunduh ulang semua dokumen
     db = initializeFirestore(app, {
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
     });
@@ -1358,10 +1422,8 @@
 
   const publicCol = (colName) => collection(db, 'artifacts', appId, 'public', 'data', colName);
   const publicDoc = (colName, id) => doc(db, 'artifacts', appId, 'public', 'data', colName, id);
-  // Dokumen tunggal terkonsolidasi untuk seluruh Master Data (Hemat Firestore Reads hingga 95%)
   const masterBundleRef = () => publicDoc('app_settings', 'master_bundle');
 
-  // State Global Aplikasi
   window.APP_STATE = {
     isPreviewMode: false,
     user: null,
@@ -1425,13 +1487,13 @@
       role: "admin"
     };
     window.APP_STATE.desaList = [
-      { id: "DS001", nama_desa: "Desa Sukamaju" },
-      { id: "DS002", nama_desa: "Desa Makmur Jaya" }
+      { id: "DS001", nama_desa: "Desa Kemiriombo" },
+      { id: "DS002", nama_desa: "Desa Larangan" }
     ];
     window.APP_STATE.posyanduList = [
-      { id: "PS001", id_desa: "DS001", nama_desa: "Desa Sukamaju", nama_posyandu: "Posyandu Melati 1" },
-      { id: "PS002", id_desa: "DS001", nama_desa: "Desa Sukamaju", nama_posyandu: "Posyandu Melati 2" },
-      { id: "PS003", id_desa: "DS002", nama_desa: "Desa Makmur Jaya", nama_posyandu: "Posyandu Mawar 1" }
+      { id: "PS001", id_desa: "DS001", nama_desa: "Desa Kemiriombo", nama_posyandu: "Posyandu Cempaka" },
+      { id: "PS002", id_desa: "DS001", nama_desa: "Desa Kemiriombo", nama_posyandu: "Posyandu Melati" },
+      { id: "PS003", id_desa: "DS002", nama_desa: "Desa Larangan", nama_posyandu: "Posyandu Mawar 1" }
     ];
     window.APP_STATE.kondisiList = [
       { id: "KND01", kategori: "Sanitasi", nama_opsi: "BPJS", warna_pin: "#0f766e" },
@@ -1486,7 +1548,6 @@
     }
   }
 
-  // Simpan seluruh Master Data (Desa, Posyandu, Kondisi) dalam 1 kali penulisan dokumen tunggal
   async function syncMasterBundleToFirestore() {
     if (!db || window.APP_STATE.isPreviewMode) return;
     await setDoc(masterBundleRef(), {
@@ -1497,7 +1558,6 @@
     }, { merge: true });
   }
 
-  // OPTIMASI 2: Muat seluruh Master Data & Drive Config cukup dengan 2 kali baca (2 getDoc)
   async function loadMasterDataOnce() {
     if (!db || window.APP_STATE.isPreviewMode) return;
     try {
@@ -1546,7 +1606,6 @@
     }
   }
 
-  // OPTIMASI 3: Bangun ulang sasaranMap langsung dari array 'sasaranList' yang sudah tertanam di dalam data_keluarga (0 tambahan reads!)
   function rebuildSasaranMapFromKunjungan() {
     const freshMap = {
       "1_Ibu_Hamil": [],
@@ -1570,6 +1629,7 @@
             desa: kj.desa || '',
             posyandu: kj.posyandu || '',
             namaKK: kj.namaKK || '',
+            kategoriKunjungan: kj.kategoriKunjungan || '',
             namaSasaran: s.namaSasaran || '-',
             nik: s.nik || '',
             usia: s.usia || '',
@@ -1587,7 +1647,6 @@
     rebuildSasaranMapFromKunjungan();
   };
 
-  // OPTIMASI 4: Muat daftar users hanya jika pengguna adalah Admin & membuka tab Manajemen Akun
   window.ensureUsersDataLoaded = async function(forceReload = false) {
     if (!db || window.APP_STATE.isPreviewMode) return;
     if (!window.APP_STATE.profile || window.APP_STATE.profile.role !== 'admin') return;
@@ -1603,7 +1662,6 @@
     }
   };
 
-  // Tombol Segarkan Manual bila dibutuhkan
   window.refreshAllCachedData = async function() {
     if (window.APP_STATE.isPreviewMode) {
       window.showToast("Mode Pratinjau menggunakan data lokal.", "info");
@@ -1629,11 +1687,8 @@
   function startOptimizedDataSync() {
     if (!db) return;
     stopRealtimeListeners();
-
-    // 1. Muat Master Data (hanya 2 reads dari dokumen tunggal)
     loadMasterDataOnce();
 
-    // 2. Hanya pasang 1 listener real-time pada koleksi utama 'data_keluarga' (termasuk data sasaran tertanam)
     const unsubKunjungan = onSnapshot(publicCol('data_keluarga'), (snap) => {
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       list.sort((a, b) => (b.tglKunjungan || '').localeCompare(a.tglKunjungan || ''));
@@ -1877,7 +1932,7 @@
     });
   };
 
-  // CRUD Desa & Posyandu (Disimpan dalam 1 dokumen terkonsolidasi master_bundle)
+  // CRUD Desa & Posyandu
   window.handleSaveDesa = async function() {
     const id = document.getElementById('editIdDesa').value;
     const nama = document.getElementById('inputNamaDesa').value.trim();
@@ -2062,7 +2117,7 @@
       window.onDesaInputChange();
       window.renderMasterTables();
       window.hideLoading();
-      window.showToast(`Berhasil menambahkan ${itemsToAdd.length} posyandu dalam 1x tulis! (Duplikat: ${skippedDuplicate}, Desa tak cocok: ${skippedNoDesa})`, "success");
+      window.showToast(`Berhasil menambahkan ${itemsToAdd.length} posyandu baru!`, "success");
     } catch (err) {
       window.hideLoading();
       window.showToast("Gagal batch posyandu: " + err.message, "danger");
@@ -2185,7 +2240,7 @@
   };
 
   // ---------------------------------------------------------------------------
-  // EDIT & HAPUS DATA KUNJUNGAN RUMAH (FIRESTORE + MODE PRATINJAU)
+  // EDIT & HAPUS DATA KUNJUNGAN RUMAH
   // ---------------------------------------------------------------------------
   window.bukaEditKunjungan = function(docId) {
     const item = (window.APP_STATE.kunjunganList || []).find(x => x.id === docId);
@@ -2195,6 +2250,7 @@
     document.getElementById('editKjTanggal').value = item.tglKunjungan || '';
     document.getElementById('editKjNamaKK').value = item.namaKK || '';
     document.getElementById('editKjAlamat').value = item.alamat || '';
+    document.getElementById('editKjKategori').value = item.kategoriKunjungan || 'Sudah mendapatkan pelayanan kesehatan';
     document.getElementById('editKjLat').value = item.latitude || '';
     document.getElementById('editKjLng').value = item.longitude || '';
     document.getElementById('editKjBumil').value = item.jmlBumil || 0;
@@ -2257,6 +2313,7 @@
     const desa = document.getElementById('editKjDesa').value;
     const posyandu = document.getElementById('editKjPosyandu').value;
     const alamat = document.getElementById('editKjAlamat').value.trim();
+    const kategoriKunjungan = document.getElementById('editKjKategori').value;
 
     if (!tglKunjungan || !namaKK || !desa || !posyandu || !alamat) {
       window.showToast("Tanggal, Nama KK, Desa, Posyandu, dan Alamat wajib diisi!", "warning");
@@ -2272,6 +2329,7 @@
       desa,
       posyandu,
       alamat,
+      kategoriKunjungan,
       latitude: document.getElementById('editKjLat').value.trim(),
       longitude: document.getElementById('editKjLng').value.trim(),
       jmlBumil: parseInt(document.getElementById('editKjBumil').value) || 0,
@@ -2343,7 +2401,7 @@
     });
   };
 
-  // Upload Foto ke Google Drive Webhook & Simpan Kunjungan
+  // Upload Foto ke Google Drive Webhook
   async function uploadPhotoToDriveWebhook(base64Data, fileName) {
     const cfg = window.APP_STATE.driveConfig;
     if (!cfg || !cfg.webhookUrl) return "";
@@ -2372,6 +2430,7 @@
     const desa = document.getElementById('selectDesaInput').value;
     const posyandu = document.getElementById('selectPosyanduInput').value;
     const alamat = document.getElementById('alamat').value.trim();
+    const kategoriKunjungan = document.getElementById('kategoriKunjunganSasaran').value;
 
     if (!tglKunjungan || !namaKK || !desa || !posyandu || !alamat) {
       window.showToast("Harap lengkapi 5 data wajib (Tanggal, Nama KK, Desa, Posyandu, Alamat)!", "warning");
@@ -2379,16 +2438,27 @@
     }
 
     const idKunjungan = "KJ-" + new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
-    window.showLoading(window.SELECTED_FOTO_BASE64 ? "Mengunggah foto ke Google Drive & menyimpan data..." : "Menyimpan data kunjungan...");
+    const totalFotos = window.SELECTED_FOTOS_BASE64.length;
+    window.showLoading(totalFotos > 0 ? `Mengunggah ${totalFotos} foto ke Google Drive & menyimpan data...` : "Menyimpan data kunjungan...");
 
     try {
-      let fotoUrl = "";
-      if (window.SELECTED_FOTO_BASE64) {
+      const uploadedFotoUrls = [];
+      if (totalFotos > 0) {
         if (!window.APP_STATE.driveConfig.webhookUrl) {
-          window.showToast("URL Google Drive belum diatur di Pengaturan Master. Data tetap disimpan tanpa link Drive.", "info");
+          if (window.APP_STATE.isPreviewMode) {
+            window.SELECTED_FOTOS_BASE64.forEach(b64 => uploadedFotoUrls.push(b64));
+          } else {
+            window.showToast("URL Google Drive belum diatur di Pengaturan Master. Data disimpan tanpa link Drive.", "info");
+          }
         } else {
           const safeKK = namaKK.replace(/[^a-zA-Z0-9]/g, "_");
-          fotoUrl = await uploadPhotoToDriveWebhook(window.SELECTED_FOTO_BASE64, `${idKunjungan}_${safeKK}.jpg`);
+          for (let i = 0; i < totalFotos; i++) {
+            const url = await uploadPhotoToDriveWebhook(
+              window.SELECTED_FOTOS_BASE64[i],
+              `${idKunjungan}_${safeKK}_foto${i + 1}.jpg`
+            );
+            if (url) uploadedFotoUrls.push(url);
+          }
         }
       }
 
@@ -2405,6 +2475,7 @@
         desa,
         posyandu,
         alamat,
+        kategoriKunjungan,
         latitude: document.getElementById('latitude').value,
         longitude: document.getElementById('longitude').value,
         jmlBumil: parseInt(document.getElementById('jmlBumil').value) || 0,
@@ -2424,7 +2495,8 @@
         uidKader: window.APP_STATE.user ? window.APP_STATE.user.uid : "",
         jamKunjungan: document.getElementById('jamKunjungan').value || "",
         alamatGeotag: document.getElementById('alamatGeotag').value.trim() || alamat,
-        fotoUrl: fotoUrl || (window.APP_STATE.isPreviewMode && window.SELECTED_FOTO_BASE64 ? window.SELECTED_FOTO_BASE64 : "")
+        fotoUrls: uploadedFotoUrls,
+        fotoUrl: uploadedFotoUrls[0] || ""
       };
 
       const cards = document.querySelectorAll('.sasaran-card');
@@ -2446,7 +2518,6 @@
         });
       });
 
-      // Tanamkan langsung array sasaranList ke dalam dokumen kunjungan utama (1 Write, 0 koleksi terpisah!)
       docData.sasaranList = sasaranToSave;
 
       if (window.APP_STATE.isPreviewMode) {
@@ -2467,6 +2538,7 @@
       // Reset form
       document.getElementById('namaKK').value = '';
       document.getElementById('alamat').value = '';
+      document.getElementById('kategoriKunjunganSasaran').selectedIndex = 0;
       document.getElementById('latitude').value = '';
       document.getElementById('longitude').value = '';
       ['jmlBumil','jmlBayi','jmlBalita','jmlRemaja','jmlDewasa','jmlLansia'].forEach(id => document.getElementById(id).value = 0);
@@ -2477,21 +2549,20 @@
       document.getElementById('keteranganRujukan').value = '';
       setDefaultJamKunjungan();
       document.getElementById('daftarSasaranContainer').innerHTML = '';
-      window.hapusFotoPilihan();
+      window.hapusSemuaFotoPilihan();
     } catch (err) {
       window.hideLoading();
       window.showToast("Gagal menyimpan: " + err.message, "danger");
     }
   };
 
-  // Sinkronkan UI jika script UI sudah selesai dimuat sebelum modul Firebase selesai membaca
   if (typeof window.populateDesaDropdowns === 'function') window.populateDesaDropdowns();
   if (typeof window.renderDynamicFamChecklists === 'function') window.renderDynamicFamChecklists();
   if (typeof window.renderMasterTables === 'function') window.renderMasterTables();
 </script>
 
 <!-- ========================================================================= -->
-<!-- LOGIKA UI, PETA LEAFLET, GRAFIK CHART.JS & EXPORT EXCEL/WORD              -->
+<!-- LOGIKA UI, PETA LEAFLET, GRAFIK CHART.JS, MODAL DETAIL & EXPORT WORD/XLSX -->
 <!-- ========================================================================= -->
 <script>
   let pickerMap = null;
@@ -2499,8 +2570,8 @@
   let sebaranMap = null;
   let sebaranLayerGroup = null;
   let chartInstances = {};
-  window.SELECTED_FOTO_BASE64 = "";
-  window.RAW_FOTO_DATAURL = "";
+  window.RAW_FOTOS_DATAURL = [];
+  window.SELECTED_FOTOS_BASE64 = [];
 
   window.showToast = function(msg, type = "info") {
     const area = document.getElementById('toastArea');
@@ -2552,93 +2623,135 @@
   }
   setDefaultJamKunjungan();
 
-  function handleFotoSelect(event) {
-    const file = event.target.files[0];
-    if (!file) { hapusFotoPilihan(); return; }
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      window.RAW_FOTO_DATAURL = e.target.result;
-      redrawGeotagPreview();
-    };
-    reader.readAsDataURL(file);
+  // Handler Multi-Foto dengan Geotag Canvas
+  function handleMultiFotoSelect(event) {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) return;
+
+    let loadedCount = 0;
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        window.RAW_FOTOS_DATAURL.push(e.target.result);
+        loadedCount++;
+        if (loadedCount === files.length) {
+          redrawGeotagPreview();
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    event.target.value = "";
   }
 
-  window.redrawGeotagPreview = function() {
-    if (!window.RAW_FOTO_DATAURL) return;
-    const img = new Image();
-    img.onload = function() {
-      const canvas = document.createElement('canvas');
-      const MAX_WIDTH = 1024;
-      let width = img.width;
-      let height = img.height;
-      if (width > MAX_WIDTH) {
-        height = Math.round((height * MAX_WIDTH) / width);
-        width = MAX_WIDTH;
-      }
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, width, height);
+  function applyGeotagToSingleDataUrl(rawDataUrl) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 1024;
+        let width = img.width;
+        let height = img.height;
+        if (width > MAX_WIDTH) {
+          height = Math.round((height * MAX_WIDTH) / width);
+          width = MAX_WIDTH;
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
 
-      const tglVal = document.getElementById('tglKunjungan').value;
-      const jamVal = document.getElementById('jamKunjungan').value || "08:00";
-      const dObj = tglVal ? new Date(tglVal + "T00:00:00") : new Date();
-      const hariList = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-      const hariStr = hariList[dObj.getDay()];
-      const tglStr = `${String(dObj.getDate()).padStart(2,'0')}/${String(dObj.getMonth()+1).padStart(2,'0')}/${dObj.getFullYear()}`;
+        const tglVal = document.getElementById('tglKunjungan').value;
+        const jamVal = document.getElementById('jamKunjungan').value || "08:00";
+        const dObj = tglVal ? new Date(tglVal + "T00:00:00") : new Date();
+        const hariList = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+        const hariStr = hariList[dObj.getDay()];
+        const tglStr = `${String(dObj.getDate()).padStart(2,'0')}/${String(dObj.getMonth()+1).padStart(2,'0')}/${dObj.getFullYear()}`;
 
-      const lat = document.getElementById('latitude').value || "-";
-      const lng = document.getElementById('longitude').value || "-";
-      const alamatGeo = document.getElementById('alamatGeotag').value.trim() || document.getElementById('alamat').value.trim() || "-";
+        const lat = document.getElementById('latitude').value || "-";
+        const lng = document.getElementById('longitude').value || "-";
+        const alamatGeo = document.getElementById('alamatGeotag').value.trim() || document.getElementById('alamat').value.trim() || "-";
 
-      const overlayH = Math.round(height * 0.28);
-      const grad = ctx.createLinearGradient(0, height - overlayH, 0, height);
-      grad.addColorStop(0, "rgba(0,0,0,0)");
-      grad.addColorStop(0.35, "rgba(0,0,0,0.55)");
-      grad.addColorStop(1, "rgba(0,0,0,0.82)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, height - overlayH, width, overlayH);
+        const overlayH = Math.round(height * 0.28);
+        const grad = ctx.createLinearGradient(0, height - overlayH, 0, height);
+        grad.addColorStop(0, "rgba(0,0,0,0)");
+        grad.addColorStop(0.35, "rgba(0,0,0,0.55)");
+        grad.addColorStop(1, "rgba(0,0,0,0.82)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, height - overlayH, width, overlayH);
 
-      const pad = Math.round(width * 0.03);
-      const scale = width / 1024;
-      ctx.shadowColor = "rgba(0,0,0,0.85)";
-      ctx.shadowBlur = 6 * scale;
-      ctx.fillStyle = "#ffffff";
+        const pad = Math.round(width * 0.03);
+        const scale = width / 1024;
+        ctx.shadowColor = "rgba(0,0,0,0.85)";
+        ctx.shadowBlur = 6 * scale;
+        ctx.fillStyle = "#ffffff";
 
-      const timeFont = Math.round(64 * scale);
-      ctx.font = `bold ${timeFont}px 'Segoe UI', Arial, sans-serif`;
-      const baseTimeY = height - Math.round(88 * scale);
-      ctx.fillText(jamVal, pad, baseTimeY);
-      const timeW = ctx.measureText(jamVal).width;
+        const timeFont = Math.round(64 * scale);
+        ctx.font = `bold ${timeFont}px 'Segoe UI', Arial, sans-serif`;
+        const baseTimeY = height - Math.round(88 * scale);
+        ctx.fillText(jamVal, pad, baseTimeY);
+        const timeW = ctx.measureText(jamVal).width;
 
-      const barX = pad + timeW + Math.round(14 * scale);
-      ctx.fillStyle = "#facc15";
-      ctx.fillRect(barX, baseTimeY - Math.round(52 * scale), Math.round(6 * scale), Math.round(58 * scale));
+        const barX = pad + timeW + Math.round(14 * scale);
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(barX, baseTimeY - Math.round(52 * scale), Math.round(6 * scale), Math.round(58 * scale));
 
-      const rightX = barX + Math.round(18 * scale);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = `bold ${Math.round(25 * scale)}px 'Segoe UI', Arial, sans-serif`;
-      ctx.fillText(tglStr, rightX, baseTimeY - Math.round(28 * scale));
-      ctx.font = `${Math.round(23 * scale)}px 'Segoe UI', Arial, sans-serif`;
-      ctx.fillText(hariStr, rightX, baseTimeY - Math.round(1 * scale));
+        const rightX = barX + Math.round(18 * scale);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `bold ${Math.round(25 * scale)}px 'Segoe UI', Arial, sans-serif`;
+        ctx.fillText(tglStr, rightX, baseTimeY - Math.round(28 * scale));
+        ctx.font = `${Math.round(23 * scale)}px 'Segoe UI', Arial, sans-serif`;
+        ctx.fillText(hariStr, rightX, baseTimeY - Math.round(1 * scale));
 
-      ctx.font = `${Math.round(22 * scale)}px 'Segoe UI', Arial, sans-serif`;
-      ctx.fillText(`Koordinat: ${lat}, ${lng}`, pad, height - Math.round(50 * scale));
-      ctx.fillText(alamatGeo, pad, height - Math.round(18 * scale));
+        ctx.font = `${Math.round(22 * scale)}px 'Segoe UI', Arial, sans-serif`;
+        ctx.fillText(`Koordinat: ${lat}, ${lng}`, pad, height - Math.round(50 * scale));
+        ctx.fillText(alamatGeo, pad, height - Math.round(18 * scale));
 
-      window.SELECTED_FOTO_BASE64 = canvas.toDataURL('image/jpeg', 0.80);
-      document.getElementById('fotoPreviewImg').src = window.SELECTED_FOTO_BASE64;
-      document.getElementById('fotoPreviewWrapper').style.display = 'block';
-    };
-    img.src = window.RAW_FOTO_DATAURL;
+        resolve(canvas.toDataURL('image/jpeg', 0.80));
+      };
+      img.src = rawDataUrl;
+    });
+  }
+
+  window.redrawGeotagPreview = async function() {
+    const wrapper = document.getElementById('fotoPreviewWrapper');
+    const grid = document.getElementById('multiFotoPreviewGrid');
+    const btnClearAll = document.getElementById('btnHapusSemuaFoto');
+
+    if (window.RAW_FOTOS_DATAURL.length === 0) {
+      window.SELECTED_FOTOS_BASE64 = [];
+      wrapper.style.display = 'none';
+      btnClearAll.style.display = 'none';
+      grid.innerHTML = '';
+      return;
+    }
+
+    const processed = await Promise.all(window.RAW_FOTOS_DATAURL.map(url => applyGeotagToSingleDataUrl(url)));
+    window.SELECTED_FOTOS_BASE64 = processed;
+
+    grid.innerHTML = processed.map((b64, idx) => `
+      <div class="foto-thumb-card shadow-sm">
+        <img src="${b64}" alt="Foto ${idx + 1}">
+        <span class="badge bg-dark bg-opacity-75 position-absolute top-0 start-0 m-1">Foto #${idx + 1}</span>
+        <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 rounded-circle" onclick="hapusSatuFoto(${idx})" title="Hapus Foto Ini">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    `).join('');
+
+    wrapper.style.display = 'block';
+    btnClearAll.style.display = 'inline-block';
   };
 
-  window.hapusFotoPilihan = function() {
-    window.RAW_FOTO_DATAURL = "";
-    window.SELECTED_FOTO_BASE64 = "";
+  window.hapusSatuFoto = function(idx) {
+    window.RAW_FOTOS_DATAURL.splice(idx, 1);
+    redrawGeotagPreview();
+  };
+
+  window.hapusSemuaFotoPilihan = function() {
+    window.RAW_FOTOS_DATAURL = [];
+    window.SELECTED_FOTOS_BASE64 = [];
     document.getElementById('fotoKunjunganInput').value = "";
-    document.getElementById('fotoPreviewImg').src = "";
-    document.getElementById('fotoPreviewWrapper').style.display = 'none';
+    redrawGeotagPreview();
   };
 
   const PAGE_TITLES = {
@@ -2756,6 +2869,31 @@
       });
       el.value = cur;
     });
+
+    onFilterDesaLaporanChange(false);
+  };
+
+  window.onFilterDesaLaporanChange = function(shouldRender = true) {
+    const selectedDesa = document.getElementById('filterDesaLaporan').value;
+    const selPos = document.getElementById('filterPosyanduLaporan');
+    const curPos = selPos.value;
+    const posList = (window.APP_STATE && window.APP_STATE.posyanduList) || [];
+
+    const filteredPos = selectedDesa
+      ? posList.filter(p => (p.nama_desa || '').trim().toLowerCase() === selectedDesa.trim().toLowerCase())
+      : posList;
+
+    const uniquePosNames = [...new Set(filteredPos.map(p => p.nama_posyandu))];
+    selPos.innerHTML = '<option value="">Semua Posyandu</option>' +
+      uniquePosNames.map(name => `<option value="${name}">${name}</option>`).join('');
+
+    if (uniquePosNames.includes(curPos)) {
+      selPos.value = curPos;
+    }
+
+    if (shouldRender) {
+      renderLaporanTable();
+    }
   };
 
   window.onDesaInputChange = function() {
@@ -3103,6 +3241,19 @@
     document.getElementById('daftarSasaranContainer').insertAdjacentHTML('beforeend', cardHtml);
   }
 
+  function formatDateDDMMYYYY(isoDate) {
+    if (!isoDate) return '-';
+    const parts = isoDate.split('-');
+    if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    return isoDate;
+  }
+
+  function getKunjunganFotos(r) {
+    if (Array.isArray(r.fotoUrls) && r.fotoUrls.length > 0) return r.fotoUrls.filter(Boolean);
+    if (r.fotoUrl) return [r.fotoUrl];
+    return [];
+  }
+
   window.renderDashboard = function() {
     if (!window.APP_STATE) return;
     const famRows = window.APP_STATE.kunjunganList || [];
@@ -3150,23 +3301,20 @@
 
     const recent = famRows.slice(0, 10);
     tbody.innerHTML = recent.map(r => {
-      const hasGPS = r.latitude && r.longitude;
-      const gpsBadge = hasGPS
-        ? `<a href="https://www.google.com/maps?q=${r.latitude},${r.longitude}" target="_blank" class="badge bg-info text-dark text-decoration-none"><i class="bi bi-geo-alt-fill"></i> Peta</a>`
-        : '<span class="badge bg-light text-muted">-</span>';
-      const fotoBadge = r.fotoUrl
-        ? `<a href="${r.fotoUrl}" target="_blank" class="badge bg-primary text-decoration-none"><i class="bi bi-image"></i> Lihat</a>`
+      const fotos = getKunjunganFotos(r);
+      const fotoBadge = fotos.length > 0
+        ? `<button type="button" onclick="bukaViewDetailKunjungan('${r.id}')" class="badge bg-primary border-0"><i class="bi bi-images"></i> ${fotos.length} Foto</button>`
         : '<span class="badge bg-light text-muted">-</span>';
       const rujukBadge = r.perluRujukan === "Ya"
         ? '<span class="badge bg-danger">Ya</span>'
         : '<span class="badge bg-success">Tidak</span>';
       return `<tr>
-        <td>${r.tglKunjungan || '-'}</td>
+        <td>${formatDateDDMMYYYY(r.tglKunjungan)}</td>
         <td class="fw-semibold">${r.namaKK || '-'}</td>
         <td>${r.desa || '-'}</td>
         <td>${r.posyandu || '-'}</td>
         <td>${r.alamat || '-'}</td>
-        <td>${gpsBadge}</td>
+        <td><span class="badge bg-info bg-opacity-10 text-dark border">${r.kategoriKunjungan || '-'}</span></td>
         <td>${fotoBadge}</td>
         <td>${rujukBadge}</td>
         <td>${r.namaKader || '-'}</td>
@@ -3313,21 +3461,17 @@
         ? '<span class="badge bg-danger">Perlu Rujukan</span>'
         : '<span class="badge bg-success">Kunjungan Normal</span>';
 
-      const fotoBtnHtml = r.fotoUrl
-        ? `<a href="${r.fotoUrl}" target="_blank" class="btn btn-sm btn-outline-success w-100 mt-1"><i class="bi bi-image"></i> Lihat Foto Kunjungan</a>`
-        : '';
-
       const popupHtml = `<div style="min-width: 250px; font-size: 0.85rem;">
         <div class="d-flex justify-content-between align-items-center mb-1">
           <span class="fw-bold text-dark fs-6">${r.namaKK}</span>${statusBadge}
         </div>
         <div class="text-muted mb-1"><i class="bi bi-geo-alt"></i> ${r.alamat} — ${r.posyandu}, ${r.desa}</div>
-        <div><b>Tgl Kunjungan:</b> ${r.tglKunjungan}</div>
+        <div><b>Tgl Kunjungan:</b> ${formatDateDDMMYYYY(r.tglKunjungan)}</div>
+        <div><b>Kategori:</b> ${r.kategoriKunjungan || '-'}</div>
         <div class="mt-1"><b>Status &amp; Kondisi:</b><br><div class="mt-1">${kondisiBadgesHtml}</div></div>
         <div class="mt-2"><b>Sasaran Diperiksa:</b>${listSasaranHtml}</div>
         <div><b>Kader:</b> ${r.namaKader || '-'}</div>
         <a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" class="btn btn-sm btn-outline-primary w-100 mt-2">Buka Google Maps</a>
-        ${fotoBtnHtml}
       </div>`;
 
       circleMarker.bindPopup(popupHtml);
@@ -3340,120 +3484,317 @@
     }
   };
 
+  // Filter Laporan Per Desa dan Per Posyandu
   function getFilteredFamRows() {
     const famRows = (window.APP_STATE && window.APP_STATE.kunjunganList) || [];
     const tglMulai = document.getElementById('filterTglMulai').value;
     const tglAkhir = document.getElementById('filterTglAkhir').value;
     const desa = document.getElementById('filterDesaLaporan').value;
+    const posyandu = document.getElementById('filterPosyanduLaporan').value;
 
     return famRows.filter(r => {
       if (desa && (r.desa || '').trim() !== desa) return false;
+      if (posyandu && (r.posyandu || '').trim() !== posyandu) return false;
       if (tglMulai && r.tglKunjungan < tglMulai) return false;
       if (tglAkhir && r.tglKunjungan > tglAkhir) return false;
       return true;
     });
   }
 
+  // Modal View Detail Lengkap Kunjungan
+  window.bukaViewDetailKunjungan = function(docId) {
+    const r = (window.APP_STATE.kunjunganList || []).find(x => x.id === docId);
+    if (!r) return;
+
+    const fotos = getKunjunganFotos(r);
+    const sasaranList = r.sasaranList || [];
+
+    const fotoGalleryHtml = fotos.length > 0
+      ? `<div class="row g-3 mt-1">
+          ${fotos.map((url, i) => {
+            let previewUrl = url;
+            const driveMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
+            if (driveMatch) previewUrl = `https://lh3.googleusercontent.com/d/${driveMatch[1]}=w800`;
+            return `<div class="col-md-6">
+              <div class="border rounded-3 p-2 bg-light text-center">
+                <a href="${url}" target="_blank">
+                  <img src="${previewUrl}" alt="Foto ${i + 1}" class="img-fluid rounded-2 mb-2" style="max-height: 280px; object-fit: contain;">
+                </a>
+                <div class="d-flex justify-content-between align-items-center px-1">
+                  <span class="small fw-semibold">Foto Dokumentasi #${i + 1}</span>
+                  <a href="${url}" target="_blank" class="btn btn-xs btn-outline-primary py-0 px-2">Buka Asli</a>
+                </div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`
+      : '<p class="text-muted fst-italic small mb-0">Tidak ada foto dokumentasi pada kunjungan ini.</p>';
+
+    const sasaranDetailHtml = sasaranList.length > 0
+      ? sasaranList.map((s, idx) => {
+          const tpl = window.SASARAN_TEMPLATES[s.sheetName];
+          const title = tpl ? tpl.title : s.sheetName;
+          const vals = s.values || [];
+          let detailRows = `
+            <tr><th style="width:35%;">Nama Sasaran</th><td><b>${s.namaSasaran || '-'}</b></td></tr>
+            <tr><th>NIK</th><td>${s.nik || '-'}</td></tr>
+            <tr><th>Usia</th><td>${s.usia || '-'} ${tpl ? tpl.usiaUnit : ''}</td></tr>
+          `;
+          if (tpl && tpl.fields) {
+            tpl.fields.forEach((f, fIdx) => {
+              const val = vals[fIdx + 3];
+              if (val !== undefined && val !== "" && val !== "Tidak") {
+                detailRows += `<tr><th>${f.label}</th><td>${val} ${f.unit || ''}</td></tr>`;
+              }
+            });
+          }
+          return `<div class="border rounded-3 p-3 mb-2 bg-light">
+            <div class="fw-bold text-primary mb-2">${idx + 1}. ${title}</div>
+            <table class="table table-sm table-bordered bg-white mb-0 small">${detailRows}</table>
+          </div>`;
+        }).join('')
+      : '<p class="text-muted fst-italic small mb-0">Tidak ada rincian pemeriksaan individu 8 siklus hidup yang ditambahkan.</p>';
+
+    const gpsHtml = (r.latitude && r.longitude)
+      ? `<a href="https://www.google.com/maps?q=${r.latitude},${r.longitude}" target="_blank" class="text-decoration-none fw-semibold">${r.latitude}, ${r.longitude} <i class="bi bi-box-arrow-up-right"></i></a>`
+      : '-';
+
+    const modalBody = document.getElementById('viewDetailModalBody');
+    modalBody.innerHTML = `
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="p-3 border rounded-3 h-100">
+            <h6 class="fw-bold text-teal border-bottom pb-2 mb-2"><i class="bi bi-house-heart-fill me-1"></i> Identitas Keluarga &amp; Lokasi</h6>
+            <table class="table table-sm table-borderless small mb-0">
+              <tr><th style="width:40%;">ID Kunjungan</th><td><code>${r.idKunjungan || '-'}</code></td></tr>
+              <tr><th>Tanggal &amp; Jam</th><td>${formatDateDDMMYYYY(r.tglKunjungan)} ${r.jamKunjungan ? '(' + r.jamKunjungan + ')' : ''}</td></tr>
+              <tr><th>Nama Kepala Keluarga</th><td class="fw-bold fs-6">${r.namaKK || '-'}</td></tr>
+              <tr><th>Desa</th><td>${r.desa || '-'}</td></tr>
+              <tr><th>Posyandu</th><td>${r.posyandu || '-'}</td></tr>
+              <tr><th>Alamat Lengkap</th><td>${r.alamat || '-'}</td></tr>
+              <tr><th>Koordinat GPS</th><td>${gpsHtml}</td></tr>
+              <tr><th>Kader Pemeriksa</th><td>${r.namaKader || '-'}</td></tr>
+            </table>
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <div class="p-3 border rounded-3 h-100">
+            <h6 class="fw-bold text-primary border-bottom pb-2 mb-2"><i class="bi bi-clipboard2-check-fill me-1"></i> Rekap Jumlah Anggota &amp; Tindak Lanjut</h6>
+            <div class="row g-2 text-center mb-3">
+              <div class="col-4"><div class="p-2 bg-light rounded border"><div class="small text-muted">Ibu Hamil</div><div class="fw-bold">${r.jmlBumil || 0}</div></div></div>
+              <div class="col-4"><div class="p-2 bg-light rounded border"><div class="small text-muted">Bayi 0-6 Bln</div><div class="fw-bold">${r.jmlBayi || 0}</div></div></div>
+              <div class="col-4"><div class="p-2 bg-light rounded border"><div class="small text-muted">Balita/Apras</div><div class="fw-bold">${r.jmlBalita || 0}</div></div></div>
+              <div class="col-4"><div class="p-2 bg-light rounded border"><div class="small text-muted">Sekolah/Remaja</div><div class="fw-bold">${r.jmlRemaja || 0}</div></div></div>
+              <div class="col-4"><div class="p-2 bg-light rounded border"><div class="small text-muted">Dewasa</div><div class="fw-bold">${r.jmlDewasa || 0}</div></div></div>
+              <div class="col-4"><div class="p-2 bg-light rounded border"><div class="small text-muted">Lansia</div><div class="fw-bold">${r.jmlLansia || 0}</div></div></div>
+            </div>
+            <table class="table table-sm table-borderless small mb-0">
+              <tr><th style="width:38%;">Kategori Kunjungan</th><td><span class="badge bg-info text-dark">${r.kategoriKunjungan || '-'}</span></td></tr>
+              <tr><th>Status &amp; Kondisi</th><td>${r.kondisiChecklist || '-'}</td></tr>
+              <tr><th>Pemberian Edukasi</th><td><b>${r.pemberianEdukasi || 'Tidak'}</b> ${r.materiChecklist ? '— ' + r.materiChecklist : ''}</td></tr>
+              <tr><th>Catatan Tambahan</th><td>${r.materiLainnya || '-'}</td></tr>
+              <tr><th>Rujuk (Pustu/Puskesmas)</th><td><span class="badge ${r.perluRujukan === 'Ya' ? 'bg-danger' : 'bg-success'}">${r.perluRujukan || 'Tidak'}</span> ${r.keteranganRujukan ? '(' + r.keteranganRujukan + ')' : ''}</td></tr>
+            </table>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <div class="p-3 border rounded-3">
+            <h6 class="fw-bold text-dark border-bottom pb-2 mb-2"><i class="bi bi-people-fill text-primary me-1"></i> Rincian Pemeriksaan Sasaran (${sasaranList.length} Individu)</h6>
+            ${sasaranDetailHtml}
+          </div>
+        </div>
+
+        <div class="col-12">
+          <div class="p-3 border rounded-3">
+            <h6 class="fw-bold text-dark border-bottom pb-2 mb-2"><i class="bi bi-camera-fill text-success me-1"></i> Foto Dokumentasi Kunjungan (${fotos.length} Foto)</h6>
+            ${fotoGalleryHtml}
+          </div>
+        </div>
+      </div>
+    `;
+
+    new bootstrap.Modal(document.getElementById('viewDetailModal')).show();
+  };
+
   window.renderLaporanTable = function() {
     const filtered = getFilteredFamRows();
+    const desaFilter = document.getElementById('filterDesaLaporan').value;
+    const posFilter = document.getElementById('filterPosyanduLaporan').value;
+
     document.getElementById('laporanCountBadge').innerText = filtered.length + " Data";
+    document.getElementById('laporanFilterInfo').innerText =
+      `Desa: ${desaFilter || 'Semua Desa'} • Posyandu: ${posFilter || 'Semua Posyandu'}`;
+
     const tbody = document.getElementById('laporanTableBody');
 
     if (filtered.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="14" class="text-center text-muted py-3">Tidak ada data sesuai filter.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="14" class="text-center text-muted py-3">Tidak ada data sesuai filter Desa/Posyandu.</td></tr>';
       return;
     }
 
     const prof = (window.APP_STATE && window.APP_STATE.profile) || {};
     const curUid = (window.APP_STATE && window.APP_STATE.user && window.APP_STATE.user.uid) || '';
 
-    tbody.innerHTML = filtered.map(r => {
-      const jmlTotal = (r.jmlBumil || 0) + (r.jmlBayi || 0) + (r.jmlBalita || 0) + (r.jmlRemaja || 0) + (r.jmlDewasa || 0) + (r.jmlLansia || 0);
-      const gps = (r.latitude && r.longitude) ? `${r.latitude}, ${r.longitude}` : "-";
-      const fotoLink = r.fotoUrl ? `<a href="${r.fotoUrl}" target="_blank" class="btn btn-xs btn-outline-primary py-0 px-2">Foto</a>` : '-';
+    tbody.innerHTML = filtered.map((r, index) => {
+      const bayiBalitaApras = (r.jmlBayi || 0) + (r.jmlBalita || 0);
+      const edukasiLower = (r.pemberianEdukasi || 'Tidak').toLowerCase();
+      const rujukLower = (r.perluRujukan || 'Tidak').toLowerCase();
+      const kategoriText = r.kategoriKunjungan || 'sudah mendapatkan pelayanan kesehatan';
 
       const canModify = (prof.role === 'admin' || prof.role === 'petugas' || (r.uidKader && r.uidKader === curUid));
       const safeNamaKK = (r.namaKK || '').replace(/'/g, "\\'");
-      const aksiHtml = canModify
-        ? `<div class="btn-group btn-group-sm">
-             <button type="button" class="btn btn-primary" title="Export Foto ke Word" onclick="exportKunjunganWord('${r.id}')"><i class="bi bi-file-earmark-word"></i></button>
-             <button type="button" class="btn btn-warning" title="Edit Kunjungan" onclick="bukaEditKunjungan('${r.id}')"><i class="bi bi-pencil"></i></button>
-             <button type="button" class="btn btn-danger" title="Hapus Kunjungan" onclick="hapusKunjungan('${r.id}', '${r.idKunjungan || ''}', '${safeNamaKK}')"><i class="bi bi-trash"></i></button>
-           </div>`
-        : '<span class="text-muted small">-</span>';
+
+      const editDeleteBtns = canModify
+        ? `<button type="button" class="btn btn-warning" title="Edit Kunjungan" onclick="bukaEditKunjungan('${r.id}')"><i class="bi bi-pencil"></i></button>
+           <button type="button" class="btn btn-danger" title="Hapus Kunjungan" onclick="hapusKunjungan('${r.id}', '${r.idKunjungan || ''}', '${safeNamaKK}')"><i class="bi bi-trash"></i></button>`
+        : '';
+
+      const aksiHtml = `
+        <div class="btn-group btn-group-sm">
+          <button type="button" class="btn btn-info text-white" title="View Detail Kunjungan" onclick="bukaViewDetailKunjungan('${r.id}')"><i class="bi bi-eye-fill"></i></button>
+          <button type="button" class="btn btn-primary" title="Export Foto Kunjungan Ini ke Word" onclick="exportKunjunganWord('${r.id}')"><i class="bi bi-file-earmark-word"></i></button>
+          ${editDeleteBtns}
+        </div>`;
 
       return `<tr>
-        <td>${r.idKunjungan || '-'}</td>
-        <td>${r.tglKunjungan || '-'}</td>
-        <td class="fw-semibold">${r.namaKK || '-'}</td>
-        <td>${r.desa || '-'}</td>
-        <td>${r.posyandu || '-'}</td>
-        <td>${r.alamat || '-'}</td>
-        <td>${gps}</td>
-        <td>${jmlTotal} org</td>
-        <td>${r.kondisiChecklist || '-'}</td>
-        <td>${r.pemberianEdukasi} (${r.materiChecklist || '-'})</td>
-        <td>${r.perluRujukan === "Ya" ? "Ya: " + (r.keteranganRujukan || '') : "Tidak"}</td>
-        <td>${r.namaKader || '-'}</td>
-        <td>${fotoLink}</td>
+        <td>${index + 1}</td>
+        <td class="text-nowrap">${formatDateDDMMYYYY(r.tglKunjungan)}</td>
+        <td class="text-start">
+          <div class="fw-semibold">${r.desa || '-'}</div>
+          <small class="text-muted">${r.posyandu || '-'}</small>
+        </td>
+        <td class="text-start">${r.alamat || '-'}</td>
+        <td class="fw-semibold text-start">${r.namaKK || '-'}</td>
+        <td>${r.jmlBumil || 0}</td>
+        <td>${bayiBalitaApras}</td>
+        <td>${r.jmlRemaja || 0}</td>
+        <td>${r.jmlDewasa || 0}</td>
+        <td>${r.jmlLansia || 0}</td>
+        <td class="text-start">${kategoriText}</td>
+        <td>${edukasiLower}</td>
+        <td>${rujukLower}</td>
         <td class="no-print text-center">${aksiHtml}</td>
       </tr>`;
     }).join('');
   };
 
+  // Export Excel Sesuai Format Gambar 2 & Filter Per Desa / Per Posyandu
   window.exportToExcel = function() {
     const wb = XLSX.utils.book_new();
     const filteredFam = getFilteredFamRows();
+    const desaFilter = document.getElementById('filterDesaLaporan').value || "Semua_Desa";
+    const posFilter = document.getElementById('filterPosyanduLaporan').value || "Semua_Posyandu";
+
+    // Header Rekap Utama sesuai Gambar 2 + Identitas Desa & Posyandu
+    const rekapTitleRows = [
+      ["REKAPITULASI KUNJUNGAN RUMAH KADER POSYANDU ILP"],
+      [`Desa: ${desaFilter.replace(/_/g, ' ')} | Posyandu: ${posFilter.replace(/_/g, ' ')}`],
+      []
+    ];
 
     const famHeaders = [
-      "ID_Kunjungan", "Tanggal_Kunjungan", "Nama_KK", "Desa", "Posyandu", "Alamat",
-      "Latitude", "Longitude", "Jml_Bumil", "Jml_Bayi", "Jml_Balita", "Jml_Remaja",
-      "Jml_Dewasa", "Jml_Lansia", "Status_Dan_Kondisi_Keluarga", "Pemberian_Edukasi",
-      "Materi_Edukasi", "Catatan_Edukasi", "Perlu_Rujukan", "Keterangan_Rujukan", "Nama_Kader", "Foto_Drive"
+      "NO",
+      "Tanggal kunjungan rumah",
+      "Desa",
+      "Posyandu",
+      "Alamat Lengkap (RT, RW)",
+      "Nama KK",
+      "Ibu Hamil",
+      "Bayi/ balita/ Apras",
+      "Anak Usia Sekolah/ Remaja",
+      "Dewasa",
+      "Lansia",
+      "Kategori (belum mendapatkan pelayanan kesehatan/ ketidakpatuhan dalam pengobatan/ tanda bahaya)",
+      "Edukasi (ya/tidak)",
+      "Rujuk (Pustu/Puskesmas)",
+      "Keterangan Rujukan",
+      "Status & Kondisi Keluarga",
+      "Materi Edukasi",
+      "Nama Kader",
+      "Link Foto Dokumentasi"
     ];
-    const famAoa = [famHeaders].concat(filteredFam.map(r => [
-      r.idKunjungan, r.tglKunjungan, r.namaKK, r.desa, r.posyandu, r.alamat,
-      r.latitude, r.longitude, r.jmlBumil, r.jmlBayi, r.jmlBalita, r.jmlRemaja,
-      r.jmlDewasa, r.jmlLansia, r.kondisiChecklist, r.pemberianEdukasi,
-      r.materiChecklist, r.materiLainnya, r.perluRujukan, r.keteranganRujukan, r.namaKader, r.fotoUrl
-    ]));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(famAoa), "Data_Keluarga");
 
+    const famRowsAoa = filteredFam.map((r, idx) => {
+      const bayiBalitaApras = (r.jmlBayi || 0) + (r.jmlBalita || 0);
+      const fotos = getKunjunganFotos(r);
+      return [
+        idx + 1,
+        formatDateDDMMYYYY(r.tglKunjungan),
+        r.desa || "-",
+        r.posyandu || "-",
+        r.alamat || "-",
+        r.namaKK || "-",
+        r.jmlBumil || 0,
+        bayiBalitaApras,
+        r.jmlRemaja || 0,
+        r.jmlDewasa || 0,
+        r.jmlLansia || 0,
+        r.kategoriKunjungan || "sudah mendapatkan pelayanan kesehatan",
+        (r.pemberianEdukasi || "Tidak").toLowerCase(),
+        (r.perluRujukan || "Tidak").toLowerCase(),
+        r.keteranganRujukan || "-",
+        r.kondisiChecklist || "-",
+        r.materiChecklist || "-",
+        r.namaKader || "-",
+        fotos.join(" | ")
+      ];
+    });
+
+    const wsRekap = XLSX.utils.aoa_to_sheet(rekapTitleRows.concat([famHeaders], famRowsAoa));
+    wsRekap["!cols"] = [
+      { wch: 5 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 24 },
+      { wch: 22 }, { wch: 11 }, { wch: 16 }, { wch: 20 }, { wch: 10 },
+      { wch: 10 }, { wch: 38 }, { wch: 15 }, { wch: 18 }, { wch: 22 },
+      { wch: 26 }, { wch: 28 }, { wch: 20 }, { wch: 40 }
+    ];
+    XLSX.utils.book_append_sheet(wb, wsRekap, "Rekap_Kunjungan");
+
+    // Sheet Detail 8 Sasaran (juga terfilter berdasarkan Desa & Posyandu yang dipilih)
+    const allowedIds = new Set(filteredFam.map(f => f.idKunjungan));
     const sasaranMap = window.APP_STATE.sasaranMap || {};
     Object.keys(window.SASARAN_TEMPLATES).forEach(key => {
       const tpl = window.SASARAN_TEMPLATES[key];
-      const headers = ["ID_Kunjungan", "Tanggal", "Desa", "Posyandu", "Nama_KK", "Nama", "NIK", "Usia"]
+      const headers = ["ID_Kunjungan", "Tanggal", "Desa", "Posyandu", "Nama_KK", "Kategori_Kunjungan", "Nama", "NIK", "Usia"]
         .concat(tpl.fields.map(f => f.label));
-      const rows = (sasaranMap[key] || []).map(item => [
-        item.idKunjungan, item.tglKunjungan, item.desa, item.posyandu, item.namaKK
-      ].concat(item.values || []));
+      const rows = (sasaranMap[key] || [])
+        .filter(item => allowedIds.has(item.idKunjungan))
+        .map(item => [
+          item.idKunjungan, formatDateDDMMYYYY(item.tglKunjungan), item.desa, item.posyandu, item.namaKK, item.kategoriKunjungan
+        ].concat(item.values || []));
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([headers].concat(rows)), key.substring(0, 31));
     });
 
     const tglFile = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, `Laporan_EKunjungan_Firebase_${tglFile}.xlsx`);
+    const safeDesa = desaFilter.replace(/[^a-zA-Z0-9]/g, "_");
+    const safePos = posFilter.replace(/[^a-zA-Z0-9]/g, "_");
+    XLSX.writeFile(wb, `Laporan_Kunjungan_${safeDesa}_${safePos}_${tglFile}.xlsx`);
   };
 
-  window.exportKunjunganWord = async function(docId) {
-    const item = (window.APP_STATE.kunjunganList || []).find(x => x.id === docId);
-    if (!item) return;
-
+  // Fungsi Pembantu Pembuat Dokumen Word (2 Foto Per Halaman dengan Kop Puskesmas Kaliwiro)
+  async function generateWordDocumentWithTwoPhotosPerPage(itemsToExport, desaLabel, posyanduLabel, bulanLabel, fileName) {
     if (!window.docx) {
       window.showToast("Library docx.js belum termuat. Periksa koneksi internet Anda.", "danger");
       return;
     }
 
-    window.showLoading("Membuat dokumen Word (.docx)...");
+    window.showLoading("Menyusun dokumen Word (2 foto per halaman)...");
     try {
       const {
         Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
-        ImageRun, AlignmentType, WidthType, BorderStyle, VerticalAlign
+        ImageRun, AlignmentType, WidthType, BorderStyle, VerticalAlign, PageBreak
       } = window.docx;
 
       async function fetchImageData(url) {
         if (!url) return null;
         try {
-          const res = await fetch(url);
+          let fetchUrl = url;
+          const driveMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
+          if (driveMatch) {
+            fetchUrl = `https://lh3.googleusercontent.com/d/${driveMatch[1]}=w1000`;
+          }
+          const res = await fetch(fetchUrl);
           const blob = await res.blob();
           const arrayBuffer = await blob.arrayBuffer();
           const uint8 = new Uint8Array(arrayBuffer);
@@ -3471,142 +3812,187 @@
         }
       }
 
-      const logoDriveUrl = "https://lh3.googleusercontent.com/d/1KmsrXiXSHymbYsWGHMIaZ7wVScW-dw8b=w300";
+      // Kumpulkan seluruh foto dari daftar kunjungan yang terfilter
+      const allPhotoEntries = [];
+      itemsToExport.forEach(item => {
+        const urls = getKunjunganFotos(item);
+        urls.forEach(u => {
+          allPhotoEntries.push({
+            url: u,
+            namaKK: item.namaKK || '-',
+            posyandu: item.posyandu || '-',
+            tgl: formatDateDDMMYYYY(item.tglKunjungan)
+          });
+        });
+      });
 
-      let fotoImgUrl = item.fotoUrl || "";
-      const driveMatch = fotoImgUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || fotoImgUrl.match(/id=([a-zA-Z0-9_-]+)/);
-      if (driveMatch) {
-        fotoImgUrl = `https://lh3.googleusercontent.com/d/${driveMatch[1]}=w1000`;
+      if (allPhotoEntries.length === 0) {
+        window.hideLoading();
+        window.showToast("Tidak ditemukan foto dokumentasi pada filter Desa & Posyandu tersebut.", "warning");
+        return;
       }
 
-      const [logoImg, fotoImg] = await Promise.all([
+      const logoDriveUrl = "https://lh3.googleusercontent.com/d/1KmsrXiXSHymbYsWGHMIaZ7wVScW-dw8b=w300";
+      const [logoImg, ...loadedPhotos] = await Promise.all([
         fetchImageData(logoDriveUrl),
-        fetchImageData(fotoImgUrl)
+        ...allPhotoEntries.map(entry => fetchImageData(entry.url))
       ]);
-
-      const bulanIndo = [
-        "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
-        "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
-      ];
-      const dObj = item.tglKunjungan ? new Date(item.tglKunjungan + "T00:00:00") : new Date();
-      const judulBulan = `${bulanIndo[dObj.getMonth()]} TAHUN ${dObj.getFullYear()}`;
 
       const noBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
       const bottomThickBorder = { style: BorderStyle.SINGLE, size: 18, color: "000000" };
 
-      const logoCellChildren = logoImg
-        ? [new Paragraph({
+      function createKopTable() {
+        const logoCellChildren = logoImg
+          ? [new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { before: 0, after: 0 },
+              children: [new ImageRun({ data: logoImg.data, transformation: { width: 65, height: 75 } })]
+            })]
+          : [new Paragraph({ spacing: { before: 0, after: 0 }, children: [new TextRun("")] })];
+
+        const kopTextParagraphs = [
+          new Paragraph({
             alignment: AlignmentType.CENTER,
             spacing: { before: 0, after: 0 },
-            children: [new ImageRun({ data: logoImg.data, transformation: { width: 65, height: 75 } })]
-          })]
-        : [new Paragraph({ spacing: { before: 0, after: 0 }, children: [new TextRun("")] })];
-
-      const kopTextParagraphs = [
-        new Paragraph({
-          alignment: AlignmentType.CENTER,
-          spacing: { before: 0, after: 0 },
-          children: [new TextRun({ text: "PEMERINTAH KABUPATEN WONOSOBO", font: "Arial", size: 26 })]
-        }),
-        new Paragraph({
-          alignment: AlignmentType.CENTER,
-          spacing: { before: 0, after: 0 },
-          children: [new TextRun({ text: "DINAS KESEHATAN", font: "Arial", size: 26 })]
-        }),
-        new Paragraph({
-          alignment: AlignmentType.CENTER,
-          spacing: { before: 0, after: 0 },
-          children: [new TextRun({ text: "PUSKESMAS KALIWIRO", font: "Arial", size: 30, bold: true })]
-        }),
-        new Paragraph({
-          alignment: AlignmentType.CENTER,
-          spacing: { before: 0, after: 0 },
-          children: [new TextRun({ text: "Jalan Selomanik Nomor 02 Kaliwiro Jawa Tengah 56364", font: "Arial", size: 19 })]
-        }),
-        new Paragraph({
-          alignment: AlignmentType.CENTER,
-          spacing: { before: 0, after: 0 },
-          children: [new TextRun({ text: "Telepon 0882-2975-8069", font: "Arial", size: 19 })]
-        }),
-        new Paragraph({
-          alignment: AlignmentType.CENTER,
-          spacing: { before: 0, after: 0 },
-          children: [new TextRun({ text: "Laman puskesmas-kaliwiro.wonosobokab.go.id, Pos-el pkmkaliwiro@gmail.com", font: "Arial", size: 19 })]
-        })
-      ];
-
-      const kopTable = new Table({
-        width: { size: 100, type: WidthType.PERCENTAGE },
-        rows: [
-          new TableRow({
-            children: [
-              new TableCell({
-                width: { size: 16, type: WidthType.PERCENTAGE },
-                verticalAlign: VerticalAlign.CENTER,
-                borders: { top: noBorder, left: noBorder, right: noBorder, bottom: bottomThickBorder },
-                children: logoCellChildren
-              }),
-              new TableCell({
-                width: { size: 84, type: WidthType.PERCENTAGE },
-                verticalAlign: VerticalAlign.CENTER,
-                borders: { top: noBorder, left: noBorder, right: noBorder, bottom: bottomThickBorder },
-                children: kopTextParagraphs
-              })
-            ]
+            children: [new TextRun({ text: "PEMERINTAH KABUPATEN WONOSOBO", font: "Arial", size: 26 })]
+          }),
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { before: 0, after: 0 },
+            children: [new TextRun({ text: "DINAS KESEHATAN", font: "Arial", size: 26 })]
+          }),
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { before: 0, after: 0 },
+            children: [new TextRun({ text: "PUSKESMAS KALIWIRO", font: "Arial", size: 30, bold: true })]
+          }),
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { before: 0, after: 0 },
+            children: [new TextRun({ text: "Jalan Selomanik Nomor 02 Kaliwiro Jawa Tengah 56364", font: "Arial", size: 19 })]
+          }),
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { before: 0, after: 0 },
+            children: [new TextRun({ text: "Telepon 0882-2975-8069", font: "Arial", size: 19 })]
+          }),
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { before: 0, after: 0 },
+            children: [new TextRun({ text: "Laman puskesmas-kaliwiro.wonosobokab.go.id, Pos-el pkmkaliwiro@gmail.com", font: "Arial", size: 19 })]
           })
-        ]
-      });
+        ];
 
-      let fotoParagraph;
-      if (fotoImg) {
-        const targetW = 480;
-        const targetH = Math.round((fotoImg.height / fotoImg.width) * targetW);
-        fotoParagraph = new Paragraph({
-          alignment: AlignmentType.CENTER,
-          spacing: { before: 240, after: 0 },
-          children: [
-            new ImageRun({
-              data: fotoImg.data,
-              transformation: { width: targetW, height: targetH }
+        return new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          rows: [
+            new TableRow({
+              children: [
+                new TableCell({
+                  width: { size: 16, type: WidthType.PERCENTAGE },
+                  verticalAlign: VerticalAlign.CENTER,
+                  borders: { top: noBorder, left: noBorder, right: noBorder, bottom: bottomThickBorder },
+                  children: logoCellChildren
+                }),
+                new TableCell({
+                  width: { size: 84, type: WidthType.PERCENTAGE },
+                  verticalAlign: VerticalAlign.CENTER,
+                  borders: { top: noBorder, left: noBorder, right: noBorder, bottom: bottomThickBorder },
+                  children: kopTextParagraphs
+                })
+              ]
             })
           ]
         });
-      } else {
-        fotoParagraph = new Paragraph({
+      }
+
+      const docChildren = [];
+      const judulSubWilayah = posyanduLabel
+        ? `DESA ${desaLabel.toUpperCase()} - ${posyanduLabel.toUpperCase()} BULAN ${bulanLabel}`
+        : `DESA ${desaLabel.toUpperCase()} BULAN ${bulanLabel}`;
+
+      // Kelompokkan 2 foto per halaman (berdampingan kiri & kanan seperti Gambar 5)
+      for (let i = 0; i < loadedPhotos.length; i += 2) {
+        if (i > 0) {
+          docChildren.push(new Paragraph({ children: [new PageBreak()] }));
+        }
+
+        docChildren.push(createKopTable());
+        docChildren.push(new Paragraph({
           alignment: AlignmentType.CENTER,
-          spacing: { before: 240, after: 0 },
-          children: [new TextRun({ text: "(Tidak ada foto dokumentasi pada kunjungan ini)", italics: true, font: "Arial", size: 22 })]
+          spacing: { before: 220, after: 0 },
+          children: [new TextRun({ text: "DOKUMENTASI KUNJUNGAN RUMAH KADER", font: "Arial", size: 24, bold: true })]
+        }));
+        docChildren.push(new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 0, after: 180 },
+          children: [new TextRun({ text: judulSubWilayah, font: "Arial", size: 24, bold: true })]
+        }));
+
+        const buildPhotoCell = (photoData, entryMeta) => {
+          if (!photoData) {
+            return new TableCell({
+              width: { size: 50, type: WidthType.PERCENTAGE },
+              borders: { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder },
+              children: [new Paragraph({ children: [new TextRun("")] })]
+            });
+          }
+          const targetW = 305;
+          const targetH = Math.min(410, Math.round((photoData.height / photoData.width) * targetW));
+          return new TableCell({
+            width: { size: 50, type: WidthType.PERCENTAGE },
+            verticalAlign: VerticalAlign.TOP,
+            borders: { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder },
+            children: [
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 40, after: 60 },
+                children: [
+                  new ImageRun({
+                    data: photoData.data,
+                    transformation: { width: targetW, height: targetH }
+                  })
+                ]
+              }),
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 0, after: 0 },
+                children: [
+                  new TextRun({
+                    text: `KK: ${entryMeta.namaKK} (${entryMeta.posyandu} - ${entryMeta.tgl})`,
+                    font: "Arial",
+                    size: 18,
+                    italics: true
+                  })
+                ]
+              })
+            ]
+          });
+        };
+
+        const photoGridTable = new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          rows: [
+            new TableRow({
+              children: [
+                buildPhotoCell(loadedPhotos[i], allPhotoEntries[i]),
+                buildPhotoCell(loadedPhotos[i + 1] || null, allPhotoEntries[i + 1] || null)
+              ]
+            })
+          ]
         });
+
+        docChildren.push(photoGridTable);
       }
 
       const doc = new Document({
         sections: [{
           properties: {
             page: {
-              margin: { top: 850, right: 850, bottom: 850, left: 850 }
+              margin: { top: 800, right: 800, bottom: 800, left: 800 }
             }
           },
-          children: [
-            kopTable,
-            new Paragraph({
-              alignment: AlignmentType.CENTER,
-              spacing: { before: 240, after: 0 },
-              children: [new TextRun({ text: "DOKUMENTASI KUNJUNGAN RUMAH KADER", font: "Arial", size: 24, bold: true })]
-            }),
-            new Paragraph({
-              alignment: AlignmentType.CENTER,
-              spacing: { before: 0, after: 120 },
-              children: [
-                new TextRun({
-                  text: `DESA ${(item.desa || '-').toUpperCase()} BULAN ${judulBulan}`,
-                  font: "Arial",
-                  size: 24,
-                  bold: true
-                })
-              ]
-            }),
-            fotoParagraph
-          ]
+          children: docChildren
         }]
       });
 
@@ -3614,17 +4000,61 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Dokumentasi Kunjungan Rumah Kader Desa_${(item.desa || '-').replace(/[^a-zA-Z0-9]/g, '_')}_${item.tglKunjungan || ''}.docx`;
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      window.showToast("File Word (.docx) berhasil diunduh!", "success");
+      window.showToast(`File Word (.docx) berhasil diunduh (${allPhotoEntries.length} foto, 2 foto/halaman)!`, "success");
     } catch (err) {
       window.showToast("Gagal membuat file .docx: " + err.message, "danger");
     } finally {
       window.hideLoading();
     }
+  }
+
+  // Export Foto ke Word Berdasarkan Filter Desa & Posyandu (2 Foto per Halaman)
+  window.exportFilteredPhotosToWord = async function() {
+    const filtered = getFilteredFamRows();
+    if (filtered.length === 0) {
+      window.showToast("Tidak ada data kunjungan pada filter Desa & Posyandu saat ini.", "warning");
+      return;
+    }
+
+    const desaFilter = document.getElementById('filterDesaLaporan').value || "SEMUA DESA";
+    const posFilter = document.getElementById('filterPosyanduLaporan').value || "";
+
+    const bulanIndo = [
+      "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
+      "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
+    ];
+    const sampleDateStr = filtered[0].tglKunjungan;
+    const dObj = sampleDateStr ? new Date(sampleDateStr + "T00:00:00") : new Date();
+    const judulBulan = `${bulanIndo[dObj.getMonth()]} TAHUN ${dObj.getFullYear()}`;
+
+    const safeDesa = desaFilter.replace(/[^a-zA-Z0-9]/g, '_');
+    const safePos = posFilter ? `_${posFilter.replace(/[^a-zA-Z0-9]/g, '_')}` : '';
+    const fileName = `Dokumentasi_Kunjungan_${safeDesa}${safePos}_${bulanIndo[dObj.getMonth()]}_${dObj.getFullYear()}.docx`;
+
+    await generateWordDocumentWithTwoPhotosPerPage(filtered, desaFilter, posFilter, judulBulan, fileName);
+  };
+
+  // Export Foto ke Word untuk 1 Kunjungan Spesifik (2 Foto per Halaman)
+  window.exportKunjunganWord = async function(docId) {
+    const item = (window.APP_STATE.kunjunganList || []).find(x => x.id === docId);
+    if (!item) return;
+
+    const bulanIndo = [
+      "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
+      "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
+    ];
+    const dObj = item.tglKunjungan ? new Date(item.tglKunjungan + "T00:00:00") : new Date();
+    const judulBulan = `${bulanIndo[dObj.getMonth()]} TAHUN ${dObj.getFullYear()}`;
+    const safeDesa = (item.desa || '-').replace(/[^a-zA-Z0-9]/g, '_');
+    const safePos = (item.posyandu || '-').replace(/[^a-zA-Z0-9]/g, '_');
+    const fileName = `Dokumentasi_Kunjungan_${safeDesa}_${safePos}_${item.tglKunjungan || ''}.docx`;
+
+    await generateWordDocumentWithTwoPhotosPerPage([item], item.desa || '-', item.posyandu || '', judulBulan, fileName);
   };
 </script>
 </body>
