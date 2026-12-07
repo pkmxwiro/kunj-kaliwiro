@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>E-Kunjungan Kader Posyandu ILP — Firebase &amp; Google Drive</title>
+  <title>Kunjungan Kader Posyandu ILP</title>
 
   <!-- Bootstrap 5 & Bootstrap Icons -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -477,13 +477,13 @@
       <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2" style="width:66px; height:66px; background:#f0fdfa; color:#0f766e;">
         <i class="bi bi-heart-pulse-fill fs-1"></i>
       </div>
-      <h4 class="fw-bold text-dark mb-1">E-KUNJUNGAN KADER</h4>
-      <p class="text-muted small mb-0">Posyandu ILP &bull; Cloud Firestore &amp; Google Drive</p>
+      <h4 class="fw-bold text-dark mb-1">Kunjungan Kader </h4>
+      <p class="text-muted small mb-0">Posyandu ILP &bull; Puskesmas Kaliwiro </p>
     </div>
 
     <div id="firebaseNotConfiguredAlert" class="alert alert-warning small rounded-3 py-2 mb-3" style="display:none;">
       <i class="bi bi-exclamation-triangle-fill me-1"></i>
-      <b>Mode Pratinjau:</b> Konfigurasi Firebase belum diisi. Anda dapat mencoba antarmuka menggunakan tombol <b>Mode Pratinjau Lokal</b> di bawah, atau masukkan Config Firebase Anda.
+      <b>Mode Pratinjau:</b> Konfigurasi Belum ada. Anda dapat mencoba antarmuka menggunakan tombol <b>Mode Pratinjau Lokal</b> di bawah.
     </div>
 
     <div class="mb-3">
@@ -525,8 +525,8 @@
     <div class="sidebar-brand">
       <i class="bi bi-heart-pulse-fill"></i>
       <div>
-        <div class="fw-bold lh-sm">E-KUNJUNGAN</div>
-        <small class="opacity-75" style="font-size: 0.74rem;">Firebase + Drive Cloud</small>
+        <div class="fw-bold lh-sm">KUNJUNGAN KADER</div>
+        <small class="opacity-75" style="font-size: 0.74rem;">Puskesmas Kaliwiro</small>
       </div>
     </div>
 
@@ -710,7 +710,7 @@
                 </div>
               </div>
               <div class="mb-2">
-                <label class="form-label small fw-semibold mb-1">Alamat Geotag Foto (Otomatis dari GPS, dapat diedit manual)</label>
+                <label class="form-label small fw-semibold mb-1">Alamat Geotag Foto (Otomatis dari GPS, Mohon Diperiksa Kembali)</label>
                 <input type="text" id="alamatGeotag" class="form-control form-control-sm" placeholder="Contoh: Petandong, Kaliwiro, Wonosobo, Jawa Tengah, Indonesia" oninput="redrawGeotagPreview()">
               </div>
               <div id="mapPicker"></div>
@@ -765,7 +765,7 @@
             </div>
 
             <!-- Status & Kondisi Keluarga Dinamis -->
-            <div class="sub-group-title mt-4">Status &amp; Kondisi Keluarga (Centang Jika Ya/Ada)</div>
+            <div class="sub-group-title mt-4">Status &amp; Kondisi Keluarga</div>
             <div class="row g-2" id="famChecklistContainer"></div>
           </div>
 
@@ -838,7 +838,7 @@
                     <i class="bi bi-camera-fill text-primary"></i> Upload Foto Dokumentasi Kunjungan (Google Drive)
                   </label>
                   <input type="file" id="fotoKunjunganInput" class="form-control" accept="image/*" onchange="handleFotoSelect(event)">
-                  <small class="text-muted d-block mt-1">Foto otomatis dikompresi (maks. lebar 1024px, kualitas 0.75) dan diunggah ke folder <b>Foto_Kunjungan_Kader</b> di Google Drive melalui Apps Script Webhook.</small>
+                  <small class="text-muted d-block mt-1">Pastikan Foto Tidak ada Tagging Foto, Jika ada tagging foto tagging akan tertimpa</small>
 
                   <div id="fotoPreviewWrapper" class="mt-2" style="display: none;">
                     <div class="position-relative d-inline-block">
@@ -2643,7 +2643,7 @@ window.redrawGeotagPreview = function() {
     dashboard: "Dashboard Kunjungan Rumah",
     input: "Input Kunjungan Rumah Kader",
     grafik: "Grafik & Analisis Kesehatan Keluarga",
-    peta: "Peta Sebaran Lokasi Kunjungan",
+    peta: "Peta Sebaran Kondisi dan Status Kunjungan",
     laporan: "Laporan & Export Excel",
     pengaturan: "Pengaturan Master Data & Integrasi",
     akun: "Pengaturan Akun Saya"
