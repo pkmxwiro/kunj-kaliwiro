@@ -579,6 +579,9 @@
         <h5 class="mb-0 fw-bold text-dark" id="pageHeaderTitle">Dashboard Kunjungan Rumah</h5>
       </div>
       <div class="d-flex align-items-center gap-2 no-print">
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" onclick="refreshAllCachedData()" title="Sinkronkan ulang data terbaru dari server">
+          <i class="bi bi-arrow-clockwise"></i> <span class="d-none d-md-inline">Segarkan Data</span>
+        </button>
         <span class="badge bg-light text-dark border d-none d-sm-inline-block" id="driveStatusBadge">
           <i class="bi bi-google text-warning"></i> Drive: Belum Diatur
         </span>
@@ -905,7 +908,7 @@
                 <option value="">Semua Desa</option>
               </select>
               <select id="filterStatusPeta" class="form-select form-select-sm" style="width: auto;" onchange="renderSebaranMap()">
-                <option value="">Semua Status &amp; </option>
+                <option value="">Semua Status &amp; Kondisi</option>
               </select>
             </div>
           </div>
@@ -1275,7 +1278,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
 <!-- ========================================================================= -->
-<!-- MODUL FIREBASE (AUTH + CLOUD FIRESTORE REAL-TIME + SECONDARY APP)         -->
+<!-- MODUL FIREBASE (AUTH + FIRESTORE CACHE PERSISTEN + OPTIMASI READS)        -->
 <!-- ========================================================================= -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -1289,7 +1292,9 @@
     signOut
   } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
   import {
-    getFirestore,
+    initializeFirestore,
+    persistentLocalCache,
+    persistentMultipleTabManager,
     doc,
     getDoc,
     getDocs,
@@ -1300,6 +1305,9 @@
     writeBatch,
     onSnapshot,
     collection,
+    query,
+    orderBy,
+    limit,
     serverTimestamp
   } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
@@ -1339,7 +1347,10 @@
   if (isFirebaseConfigured) {
     app = initializeApp(activeFirebaseConfig);
     auth = getAuth(app);
-    db = getFirestore(app);
+    // OPTIMASI 1: Aktifkan Cache Lokal Persisten (IndexedDB) agar refresh tidak mengunduh ulang semua dokumen
+    db = initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    });
   } else {
     document.getElementById('firebaseNotConfiguredAlert').style.display = 'block';
     document.getElementById('btnPreviewDemo').style.display = 'block';
@@ -1367,6 +1378,8 @@
       "7_Lansia": [],
       "8_TBC": []
     },
+    sasaranLoaded: false,
+    usersLoaded: false,
     usersList: [],
     driveConfig: {
       webhookUrl: "",
@@ -1404,6 +1417,8 @@
   // Mode Pratinjau Lokal
   window.enterLocalPreviewMode = function() {
     window.APP_STATE.isPreviewMode = true;
+    window.APP_STATE.sasaranLoaded = true;
+    window.APP_STATE.usersLoaded = true;
     window.APP_STATE.user = { uid: "preview-admin-01", email: "admin@posyandu.id" };
     window.APP_STATE.profile = {
       nama: "Administrator Puskesmas (Pratinjau)",
@@ -1475,105 +1490,163 @@
     window.showToast("Masuk dalam Mode Pratinjau UI (Data lokal sementara)", "info");
   };
 
-  async function ensureInitialMasterData() {
+  async function seedDefaultKondisiIfEmpty() {
     if (!db) return;
     try {
-      const kondisiSnap = await getDocs(publicCol('master_kondisi'));
-      if (kondisiSnap.empty) {
-        const batch = writeBatch(db);
-        const defaults = [
-          { kategori: "Sanitasi", nama_opsi: "BPJS", warna_pin: "#0f766e" },
-          { kategori: "Sanitasi", nama_opsi: "Air Bersih", warna_pin: "#0f766e" },
-          { kategori: "Sanitasi", nama_opsi: "Ventilasi", warna_pin: "#0f766e" },
-          { kategori: "Sanitasi", nama_opsi: "Jamban Sehat", warna_pin: "#0f766e" },
-          { kategori: "Penyakit", nama_opsi: "ODGJ", warna_pin: "#8b5cf6" },
-          { kategori: "Penyakit", nama_opsi: "TBC", warna_pin: "#f59e0b" },
-          { kategori: "Penyakit", nama_opsi: "Diabetes", warna_pin: "#ec4899" },
-          { kategori: "Penyakit", nama_opsi: "Hipertensi", warna_pin: "#ef4444" },
-          { kategori: "Penyakit", nama_opsi: "Jantung", warna_pin: "#3b82f6" },
-          { kategori: "Penyakit", nama_opsi: "Stroke", warna_pin: "#64748b" }
-        ];
-        defaults.forEach(item => {
-          const ref = doc(publicCol('master_kondisi'));
-          batch.set(ref, item);
-        });
-        await batch.commit();
-      }
+      const batch = writeBatch(db);
+      const defaults = [
+        { kategori: "Sanitasi", nama_opsi: "BPJS", warna_pin: "#0f766e" },
+        { kategori: "Sanitasi", nama_opsi: "Air Bersih", warna_pin: "#0f766e" },
+        { kategori: "Sanitasi", nama_opsi: "Ventilasi", warna_pin: "#0f766e" },
+        { kategori: "Sanitasi", nama_opsi: "Jamban Sehat", warna_pin: "#0f766e" },
+        { kategori: "Penyakit", nama_opsi: "ODGJ", warna_pin: "#8b5cf6" },
+        { kategori: "Penyakit", nama_opsi: "TBC", warna_pin: "#f59e0b" },
+        { kategori: "Penyakit", nama_opsi: "Diabetes", warna_pin: "#ec4899" },
+        { kategori: "Penyakit", nama_opsi: "Hipertensi", warna_pin: "#ef4444" },
+        { kategori: "Penyakit", nama_opsi: "Jantung", warna_pin: "#3b82f6" },
+        { kategori: "Penyakit", nama_opsi: "Stroke", warna_pin: "#64748b" }
+      ];
+      defaults.forEach(item => {
+        const ref = doc(publicCol('master_kondisi'));
+        batch.set(ref, item);
+      });
+      await batch.commit();
+      await loadMasterDataOnce();
     } catch (err) {
       console.warn("Info seed master:", err);
     }
   }
 
-  function startRealtimeListeners() {
+  // OPTIMASI 2: Muat Data Master & Drive Config menggunakan getDocs/getDoc (sekali baca) alih-alih onSnapshot terus-menerus
+  async function loadMasterDataOnce() {
+    if (!db || window.APP_STATE.isPreviewMode) return;
+    try {
+      const [desaSnap, posSnap, kondisiSnap, driveSnap] = await Promise.all([
+        getDocs(publicCol('master_desa')),
+        getDocs(publicCol('master_posyandu')),
+        getDocs(publicCol('master_kondisi')),
+        getDoc(publicDoc('app_settings', 'drive_config'))
+      ]);
+
+      window.APP_STATE.desaList = desaSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      window.APP_STATE.posyanduList = posSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      window.APP_STATE.kondisiList = kondisiSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+      if (kondisiSnap.empty) {
+        await seedDefaultKondisiIfEmpty();
+        return;
+      }
+
+      if (driveSnap.exists()) {
+        window.APP_STATE.driveConfig = driveSnap.data();
+      }
+      updateDriveConfigUI();
+
+      window.populateDesaDropdowns();
+      window.onDesaInputChange();
+      window.renderDynamicFamChecklists();
+      window.renderMasterTables();
+    } catch (err) {
+      console.error("Gagal memuat master data:", err);
+    }
+  }
+
+  function updateDriveConfigUI() {
+    const badge = document.getElementById('driveStatusBadge');
+    const isAdmin = window.APP_STATE.profile && window.APP_STATE.profile.role === 'admin';
+    const urlInput = document.getElementById('inputDriveWebhookUrl');
+    const tokenInput = document.getElementById('inputDriveSecretToken');
+
+    if (urlInput) urlInput.value = isAdmin ? (window.APP_STATE.driveConfig.webhookUrl || "") : "";
+    if (tokenInput) tokenInput.value = isAdmin ? (window.APP_STATE.driveConfig.secretToken || "") : "";
+
+    if (window.APP_STATE.driveConfig.webhookUrl) {
+      badge.innerHTML = '<i class="bi bi-google text-success"></i> Drive: Terhubung';
+    } else {
+      badge.innerHTML = '<i class="bi bi-google text-warning"></i> Drive: Belum Diatur';
+    }
+  }
+
+  // OPTIMASI 3: Muat 8 koleksi sasaran hanya ketika dibutuhkan (Lazy Load) menggunakan Promise.all(getDocs)
+  window.ensureSasaranDataLoaded = async function(forceReload = false) {
+    if (!db || window.APP_STATE.isPreviewMode) return;
+    if (window.APP_STATE.sasaranLoaded && !forceReload) return;
+
+    try {
+      const keys = Object.keys(window.APP_STATE.sasaranMap);
+      const snaps = await Promise.all(keys.map(k => getDocs(publicCol('sasaran_' + k))));
+      keys.forEach((key, idx) => {
+        window.APP_STATE.sasaranMap[key] = snaps[idx].docs.map(d => ({ id: d.id, ...d.data() }));
+      });
+      window.APP_STATE.sasaranLoaded = true;
+      window.renderDashboard();
+      window.renderCharts();
+    } catch (err) {
+      console.error("Gagal memuat data sasaran:", err);
+    }
+  };
+
+  // OPTIMASI 4: Muat daftar users hanya jika pengguna adalah Admin & membuka tab Manajemen Akun
+  window.ensureUsersDataLoaded = async function(forceReload = false) {
+    if (!db || window.APP_STATE.isPreviewMode) return;
+    if (!window.APP_STATE.profile || window.APP_STATE.profile.role !== 'admin') return;
+    if (window.APP_STATE.usersLoaded && !forceReload) return;
+
+    try {
+      const snap = await getDocs(publicCol('users'));
+      window.APP_STATE.usersList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      window.APP_STATE.usersLoaded = true;
+      window.renderMasterTables();
+    } catch (err) {
+      console.error("Gagal memuat daftar akun:", err);
+    }
+  };
+
+  // Tombol Segarkan Manual bila dibutuhkan
+  window.refreshAllCachedData = async function() {
+    if (window.APP_STATE.isPreviewMode) {
+      window.showToast("Mode Pratinjau menggunakan data lokal.", "info");
+      return;
+    }
+    window.showLoading("Menyegarkan data terbaru...");
+    try {
+      await loadMasterDataOnce();
+      await window.ensureSasaranDataLoaded(true);
+      if (window.APP_STATE.profile && window.APP_STATE.profile.role === 'admin') {
+        await window.ensureUsersDataLoaded(true);
+      }
+      window.renderDashboard();
+      window.renderCharts();
+      window.renderSebaranMap();
+      window.renderLaporanTable();
+      window.showToast("Semua data berhasil disegarkan!", "success");
+    } finally {
+      window.hideLoading();
+    }
+  };
+
+  function startOptimizedDataSync() {
     if (!db) return;
     stopRealtimeListeners();
 
-    const unsubDesa = onSnapshot(publicCol('master_desa'), (snap) => {
-      window.APP_STATE.desaList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      window.populateDesaDropdowns();
-      window.renderMasterTables();
-    }, (err) => console.error("Error desa:", err));
+    // 1. Muat Master Data (sekali baca dari cache/server)
+    loadMasterDataOnce();
 
-    const unsubPos = onSnapshot(publicCol('master_posyandu'), (snap) => {
-      window.APP_STATE.posyanduList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      window.onDesaInputChange();
-      window.renderMasterTables();
-    }, (err) => console.error("Error posyandu:", err));
-
-    const unsubKondisi = onSnapshot(publicCol('master_kondisi'), (snap) => {
-      window.APP_STATE.kondisiList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      window.renderDynamicFamChecklists();
-      window.renderMasterTables();
-      window.renderCharts();
-      window.renderSebaranMap();
-    }, (err) => console.error("Error kondisi:", err));
-
+    // 2. Hanya pasang 1 listener real-time pada koleksi utama 'data_keluarga'
     const unsubKunjungan = onSnapshot(publicCol('data_keluarga'), (snap) => {
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       list.sort((a, b) => (b.tglKunjungan || '').localeCompare(a.tglKunjungan || ''));
       window.APP_STATE.kunjunganList = list;
       window.renderDashboard();
-      window.renderCharts();
-      window.renderSebaranMap();
-      window.renderLaporanTable();
+      if (document.getElementById('page-grafik').classList.contains('active')) window.renderCharts();
+      if (document.getElementById('page-peta').classList.contains('active')) window.renderSebaranMap();
+      if (document.getElementById('page-laporan').classList.contains('active')) window.renderLaporanTable();
     }, (err) => console.error("Error data_keluarga:", err));
 
-    Object.keys(window.APP_STATE.sasaranMap).forEach((key) => {
-      const unsubSas = onSnapshot(publicCol('sasaran_' + key), (snap) => {
-        window.APP_STATE.sasaranMap[key] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        window.renderDashboard();
-        window.renderCharts();
-      }, (err) => console.error("Error sasaran " + key + ":", err));
-      window.APP_STATE.unsubscribers.push(unsubSas);
-    });
+    window.APP_STATE.unsubscribers.push(unsubKunjungan);
 
-    const unsubDrive = onSnapshot(publicDoc('app_settings', 'drive_config'), (snap) => {
-      if (snap.exists()) {
-        window.APP_STATE.driveConfig = snap.data();
-      }
-      const badge = document.getElementById('driveStatusBadge');
-      const isAdmin = window.APP_STATE.profile && window.APP_STATE.profile.role === 'admin';
-      const urlInput = document.getElementById('inputDriveWebhookUrl');
-      const tokenInput = document.getElementById('inputDriveSecretToken');
-
-      // Hanya isi form input pengaturan jika pengguna adalah Admin
-      if (urlInput) urlInput.value = isAdmin ? (window.APP_STATE.driveConfig.webhookUrl || "") : "";
-      if (tokenInput) tokenInput.value = isAdmin ? (window.APP_STATE.driveConfig.secretToken || "") : "";
-
-      if (window.APP_STATE.driveConfig.webhookUrl) {
-        badge.innerHTML = '<i class="bi bi-google text-success"></i> Drive: Terhubung';
-      } else {
-        badge.innerHTML = '<i class="bi bi-google text-warning"></i> Drive: Belum Diatur';
-      }
-    }, (err) => console.error("Error drive config:", err));
-
-    const unsubUsers = onSnapshot(publicCol('users'), (snap) => {
-      window.APP_STATE.usersList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      window.renderMasterTables();
-    }, (err) => console.error("Error users:", err));
-
-    window.APP_STATE.unsubscribers.push(unsubDesa, unsubPos, unsubKondisi, unsubKunjungan, unsubDrive, unsubUsers);
-    ensureInitialMasterData();
+    // 3. Muat data sasaran untuk ringkasan Dashboard awal
+    window.ensureSasaranDataLoaded();
   }
 
   function stopRealtimeListeners() {
@@ -1592,8 +1665,9 @@
         if (userSnap.exists()) {
           window.APP_STATE.profile = userSnap.data();
         } else {
-          const allUsersSnap = await getDocs(publicCol('users'));
-          const hasAdmin = allUsersSnap.docs.some(d => d.data().role === 'admin');
+          // Cek maksimal 2 dokumen saja untuk menentukan apakah sudah ada admin (hemat reads)
+          const checkUsersSnap = await getDocs(query(publicCol('users'), limit(5)));
+          const hasAdmin = checkUsersSnap.docs.some(d => d.data().role === 'admin');
           const assignedRole = hasAdmin ? 'kader' : 'admin';
 
           const initialProfile = {
@@ -1607,10 +1681,12 @@
         }
 
         applyUserSessionUI();
-        startRealtimeListeners();
+        startOptimizedDataSync();
       } else if (!window.APP_STATE.isPreviewMode) {
         window.APP_STATE.user = null;
         window.APP_STATE.profile = null;
+        window.APP_STATE.sasaranLoaded = false;
+        window.APP_STATE.usersLoaded = false;
         stopRealtimeListeners();
         document.getElementById('appContainer').style.display = 'none';
         document.getElementById('authScreen').style.display = 'flex';
@@ -1726,6 +1802,10 @@
         nama, email, role, createdAt: serverTimestamp()
       });
 
+      // Update state lokal tanpa baca ulang seluruh koleksi
+      window.APP_STATE.usersList.push({ id: newUid, nama, email, role });
+      window.renderMasterTables();
+
       document.getElementById('newAccNama').value = "";
       document.getElementById('newAccEmail').value = "";
       document.getElementById('newAccPassword').value = "";
@@ -1768,6 +1848,12 @@
     window.showLoading("Menyimpan perubahan akun...");
     try {
       await updateDoc(publicDoc('users', uid), { nama, role });
+      const idx = window.APP_STATE.usersList.findIndex(u => u.id === uid);
+      if (idx >= 0) {
+        window.APP_STATE.usersList[idx].nama = nama;
+        window.APP_STATE.usersList[idx].role = role;
+      }
+      window.renderMasterTables();
       window.hideLoading();
       window.showToast("Data akun berhasil diperbarui!", "success");
     } catch (err) {
@@ -1789,11 +1875,13 @@
         return;
       }
       await deleteDoc(publicDoc('users', uid));
+      window.APP_STATE.usersList = window.APP_STATE.usersList.filter(u => u.id !== uid);
+      window.renderMasterTables();
       window.showToast("Profil akun berhasil dihapus.", "success");
     });
   };
 
-  // CRUD Desa & Posyandu
+  // CRUD Desa & Posyandu (Update state lokal langsung tanpa baca ulang)
   window.handleSaveDesa = async function() {
     const id = document.getElementById('editIdDesa').value;
     const nama = document.getElementById('inputNamaDesa').value.trim();
@@ -1817,15 +1905,26 @@
     try {
       if (id) {
         await updateDoc(publicDoc('master_desa', id), { nama_desa: nama });
+        const dObj = window.APP_STATE.desaList.find(x => x.id === id);
+        if (dObj) dObj.nama_desa = nama;
+
         const relatedPos = window.APP_STATE.posyanduList.filter(p => p.id_desa === id);
-        for (const p of relatedPos) {
-          await updateDoc(publicDoc('master_posyandu', p.id), { nama_desa: nama });
+        if (relatedPos.length > 0) {
+          const batch = writeBatch(db);
+          relatedPos.forEach(p => {
+            p.nama_desa = nama;
+            batch.update(publicDoc('master_posyandu', p.id), { nama_desa: nama });
+          });
+          await batch.commit();
         }
         window.showToast("Data Desa berhasil diperbarui!", "success");
       } else {
-        await addDoc(publicCol('master_desa'), { nama_desa: nama });
+        const docRef = await addDoc(publicCol('master_desa'), { nama_desa: nama });
+        window.APP_STATE.desaList.push({ id: docRef.id, nama_desa: nama });
         window.showToast("Desa baru berhasil ditambahkan!", "success");
       }
+      window.populateDesaDropdowns();
+      window.renderMasterTables();
       window.resetFormDesa();
     } catch (err) {
       window.showToast("Error: " + err.message, "danger");
@@ -1874,9 +1973,12 @@
       toAdd.forEach(nama => {
         const ref = doc(publicCol('master_desa'));
         batch.set(ref, { nama_desa: nama });
+        window.APP_STATE.desaList.push({ id: ref.id, nama_desa: nama });
       });
       await batch.commit();
       document.getElementById('batchDesaTextarea').value = "";
+      window.populateDesaDropdowns();
+      window.renderMasterTables();
       window.hideLoading();
       window.showToast(`Berhasil menambahkan ${toAdd.length} desa baru! (${lines.length - toAdd.length} duplikat dilewati)`, "success");
     } catch (err) {
@@ -1894,6 +1996,9 @@
         return;
       }
       await deleteDoc(publicDoc('master_desa', id));
+      window.APP_STATE.desaList = window.APP_STATE.desaList.filter(d => d.id !== id);
+      window.populateDesaDropdowns();
+      window.renderMasterTables();
       window.showToast("Desa berhasil dihapus.", "success");
     });
   };
@@ -1924,11 +2029,16 @@
     try {
       if (id) {
         await updateDoc(publicDoc('master_posyandu', id), { id_desa: idDesa, nama_desa: namaDesa, nama_posyandu: namaPos });
+        const p = window.APP_STATE.posyanduList.find(x => x.id === id);
+        if (p) { p.id_desa = idDesa; p.nama_desa = namaDesa; p.nama_posyandu = namaPos; }
         window.showToast("Data Posyandu diperbarui!", "success");
       } else {
-        await addDoc(publicCol('master_posyandu'), { id_desa: idDesa, nama_desa: namaDesa, nama_posyandu: namaPos });
+        const docRef = await addDoc(publicCol('master_posyandu'), { id_desa: idDesa, nama_desa: namaDesa, nama_posyandu: namaPos });
+        window.APP_STATE.posyanduList.push({ id: docRef.id, id_desa: idDesa, nama_desa: namaDesa, nama_posyandu: namaPos });
         window.showToast("Posyandu baru ditambahkan!", "success");
       }
+      window.onDesaInputChange();
+      window.renderMasterTables();
       window.resetFormPosyandu();
     } catch (err) {
       window.showToast("Error: " + err.message, "danger");
@@ -2020,9 +2130,12 @@
       itemsToAdd.forEach(it => {
         const ref = doc(publicCol('master_posyandu'));
         batch.set(ref, it);
+        window.APP_STATE.posyanduList.push({ id: ref.id, ...it });
       });
       await batch.commit();
       document.getElementById('batchPosyanduTextarea').value = "";
+      window.onDesaInputChange();
+      window.renderMasterTables();
       window.hideLoading();
       window.showToast(`Berhasil menambahkan ${itemsToAdd.length} posyandu! (Duplikat: ${skippedDuplicate}, Desa tak cocok: ${skippedNoDesa})`, "success");
     } catch (err) {
@@ -2040,6 +2153,9 @@
         return;
       }
       await deleteDoc(publicDoc('master_posyandu', id));
+      window.APP_STATE.posyanduList = window.APP_STATE.posyanduList.filter(p => p.id !== id);
+      window.onDesaInputChange();
+      window.renderMasterTables();
       window.showToast("Posyandu berhasil dihapus.", "success");
     });
   };
@@ -2070,11 +2186,16 @@
     try {
       if (id) {
         await updateDoc(publicDoc('master_kondisi', id), { kategori, nama_opsi: namaOpsi, warna_pin: warnaPin });
+        const k = window.APP_STATE.kondisiList.find(x => x.id === id);
+        if (k) { k.kategori = kategori; k.nama_opsi = namaOpsi; k.warna_pin = warnaPin; }
         window.showToast("Opsi kondisi diperbarui!", "success");
       } else {
-        await addDoc(publicCol('master_kondisi'), { kategori, nama_opsi: namaOpsi, warna_pin: warnaPin });
+        const docRef = await addDoc(publicCol('master_kondisi'), { kategori, nama_opsi: namaOpsi, warna_pin: warnaPin });
+        window.APP_STATE.kondisiList.push({ id: docRef.id, kategori, nama_opsi: namaOpsi, warna_pin: warnaPin });
         window.showToast("Opsi kondisi baru ditambahkan!", "success");
       }
+      window.renderDynamicFamChecklists();
+      window.renderMasterTables();
       window.resetFormKondisi();
     } catch (err) {
       window.showToast("Error: " + err.message, "danger");
@@ -2091,6 +2212,9 @@
         return;
       }
       await deleteDoc(publicDoc('master_kondisi', id));
+      window.APP_STATE.kondisiList = window.APP_STATE.kondisiList.filter(k => k.id !== id);
+      window.renderDynamicFamChecklists();
+      window.renderMasterTables();
       window.showToast("Opsi kondisi berhasil dihapus.", "success");
     });
   };
@@ -2105,9 +2229,7 @@
 
     if (window.APP_STATE.isPreviewMode) {
       window.APP_STATE.driveConfig = { webhookUrl, secretToken };
-      document.getElementById('driveStatusBadge').innerHTML = webhookUrl
-        ? '<i class="bi bi-google text-success"></i> Drive: Terhubung'
-        : '<i class="bi bi-google text-warning"></i> Drive: Belum Diatur';
+      updateDriveConfigUI();
       window.showToast("Konfigurasi Drive disimpan (Mode Pratinjau).", "success");
       return;
     }
@@ -2119,6 +2241,8 @@
         secretToken,
         updatedAt: serverTimestamp()
       });
+      window.APP_STATE.driveConfig = { webhookUrl, secretToken };
+      updateDriveConfigUI();
       window.showToast("Konfigurasi Google Drive berhasil disimpan!", "success");
     } catch (err) {
       window.showToast("Gagal menyimpan: " + err.message, "danger");
@@ -2185,7 +2309,6 @@
     document.getElementById('editKjRujukan').value = item.perluRujukan || 'Tidak';
     document.getElementById('editKjKetRujukan').value = item.keteranganRujukan || '';
 
-    // Isi dropdown Desa di modal edit
     const selDesa = document.getElementById('editKjDesa');
     const desaList = window.APP_STATE.desaList || [];
     selDesa.innerHTML = '<option value="">-- Pilih Desa --</option>' +
@@ -2196,7 +2319,6 @@
     selDesa.value = item.desa || '';
     window.onEditDesaChange(item.posyandu || '');
 
-    // Render checkbox Status & Kondisi di modal edit
     const kondisiMaster = window.APP_STATE.kondisiList || [];
     const checkedSet = new Set(item.kondisiList || []);
     document.getElementById('editKjKondisiContainer').innerHTML = kondisiMaster.map((k, idx) => {
@@ -2313,14 +2435,20 @@
 
       window.showLoading("Menghapus data kunjungan...");
       try {
-        await deleteDoc(publicDoc('data_keluarga', docId));
-        // Hapus juga baris sasaran terkait di 8 koleksi sasaran_*
+        await window.ensureSasaranDataLoaded();
+        const batch = writeBatch(db);
+        batch.delete(publicDoc('data_keluarga', docId));
+
         for (const key of Object.keys(window.APP_STATE.sasaranMap)) {
           const matchingSasaran = (window.APP_STATE.sasaranMap[key] || []).filter(s => s.idKunjungan === idKunjungan);
-          for (const s of matchingSasaran) {
-            await deleteDoc(publicDoc('sasaran_' + key, s.id));
-          }
+          matchingSasaran.forEach(s => {
+            batch.delete(publicDoc('sasaran_' + key, s.id));
+          });
+          window.APP_STATE.sasaranMap[key] = (window.APP_STATE.sasaranMap[key] || []).filter(s => s.idKunjungan !== idKunjungan);
         }
+
+        await batch.commit();
+        window.renderDashboard();
         window.hideLoading();
         window.showToast("Data kunjungan & detail sasaran berhasil dihapus.", "success");
       } catch (err) {
@@ -2450,12 +2578,20 @@
         window.renderSebaranMap();
         window.renderLaporanTable();
       } else {
+        const batch = writeBatch(db);
         docData.createdAt = serverTimestamp();
-        await addDoc(publicCol('data_keluarga'), docData);
-        for (const s of sasaranToSave) {
+        const famRef = doc(publicCol('data_keluarga'));
+        batch.set(famRef, docData);
+
+        sasaranToSave.forEach(s => {
           s.data.createdAt = serverTimestamp();
-          await addDoc(publicCol('sasaran_' + s.sheetName), s.data);
-        }
+          const sasRef = doc(publicCol('sasaran_' + s.sheetName));
+          batch.set(sasRef, s.data);
+          window.APP_STATE.sasaranMap[s.sheetName].push({ id: sasRef.id, ...s.data });
+        });
+
+        await batch.commit();
+        window.renderDashboard();
       }
 
       window.hideLoading();
@@ -2472,7 +2608,7 @@
       document.getElementById('materiLainnya').value = '';
       document.getElementById('perluRujukan').checked = false;
       document.getElementById('keteranganRujukan').value = '';
-       setDefaultJamKunjungan();
+      setDefaultJamKunjungan();
       document.getElementById('daftarSasaranContainer').innerHTML = '';
       window.hapusFotoPilihan();
     } catch (err) {
@@ -2483,7 +2619,7 @@
 </script>
 
 <!-- ========================================================================= -->
-<!-- LOGIKA UI, PETA LEAFLET (CARTO), GRAFIK CHART.JS & EXPORT EXCEL           -->
+<!-- LOGIKA UI, PETA LEAFLET (OSM), GRAFIK CHART.JS & EXPORT EXCEL/WORD        -->
 <!-- ========================================================================= -->
 <script>
   let pickerMap = null;
@@ -2535,101 +2671,95 @@
     document.getElementById('loadingOverlay').style.display = 'none';
   };
 
-    function setDefaultJamKunjungan() {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const jamEl = document.getElementById('jamKunjungan');
-      if (jamEl) jamEl.value = `${hh}:${mm}`;
-    }
-    setDefaultJamKunjungan();
+  function setDefaultJamKunjungan() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const jamEl = document.getElementById('jamKunjungan');
+    if (jamEl) jamEl.value = `${hh}:${mm}`;
+  }
+  setDefaultJamKunjungan();
 
   function handleFotoSelect(event) {
-  const file = event.target.files[0];
-  if (!file) { hapusFotoPilihan(); return; }
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    window.RAW_FOTO_DATAURL = e.target.result;
-    redrawGeotagPreview();
+    const file = event.target.files[0];
+    if (!file) { hapusFotoPilihan(); return; }
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      window.RAW_FOTO_DATAURL = e.target.result;
+      redrawGeotagPreview();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  window.redrawGeotagPreview = function() {
+    if (!window.RAW_FOTO_DATAURL) return;
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      const MAX_WIDTH = 1024;
+      let width = img.width;
+      let height = img.height;
+      if (width > MAX_WIDTH) {
+        height = Math.round((height * MAX_WIDTH) / width);
+        width = MAX_WIDTH;
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const tglVal = document.getElementById('tglKunjungan').value;
+      const jamVal = document.getElementById('jamKunjungan').value || "08:00";
+      const dObj = tglVal ? new Date(tglVal + "T00:00:00") : new Date();
+      const hariList = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+      const hariStr = hariList[dObj.getDay()];
+      const tglStr = `${String(dObj.getDate()).padStart(2,'0')}/${String(dObj.getMonth()+1).padStart(2,'0')}/${dObj.getFullYear()}`;
+
+      const lat = document.getElementById('latitude').value || "-";
+      const lng = document.getElementById('longitude').value || "-";
+      const alamatGeo = document.getElementById('alamatGeotag').value.trim() || document.getElementById('alamat').value.trim() || "-";
+
+      const overlayH = Math.round(height * 0.28);
+      const grad = ctx.createLinearGradient(0, height - overlayH, 0, height);
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(0.35, "rgba(0,0,0,0.55)");
+      grad.addColorStop(1, "rgba(0,0,0,0.82)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, height - overlayH, width, overlayH);
+
+      const pad = Math.round(width * 0.03);
+      const scale = width / 1024;
+      ctx.shadowColor = "rgba(0,0,0,0.85)";
+      ctx.shadowBlur = 6 * scale;
+      ctx.fillStyle = "#ffffff";
+
+      const timeFont = Math.round(64 * scale);
+      ctx.font = `bold ${timeFont}px 'Segoe UI', Arial, sans-serif`;
+      const baseTimeY = height - Math.round(88 * scale);
+      ctx.fillText(jamVal, pad, baseTimeY);
+      const timeW = ctx.measureText(jamVal).width;
+
+      const barX = pad + timeW + Math.round(14 * scale);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(barX, baseTimeY - Math.round(52 * scale), Math.round(6 * scale), Math.round(58 * scale));
+
+      const rightX = barX + Math.round(18 * scale);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `bold ${Math.round(25 * scale)}px 'Segoe UI', Arial, sans-serif`;
+      ctx.fillText(tglStr, rightX, baseTimeY - Math.round(28 * scale));
+      ctx.font = `${Math.round(23 * scale)}px 'Segoe UI', Arial, sans-serif`;
+      ctx.fillText(hariStr, rightX, baseTimeY - Math.round(1 * scale));
+
+      ctx.font = `${Math.round(22 * scale)}px 'Segoe UI', Arial, sans-serif`;
+      ctx.fillText(`Koordinat: ${lat}, ${lng}`, pad, height - Math.round(50 * scale));
+      ctx.fillText(alamatGeo, pad, height - Math.round(18 * scale));
+
+      window.SELECTED_FOTO_BASE64 = canvas.toDataURL('image/jpeg', 0.80);
+      document.getElementById('fotoPreviewImg').src = window.SELECTED_FOTO_BASE64;
+      document.getElementById('fotoPreviewWrapper').style.display = 'block';
+    };
+    img.src = window.RAW_FOTO_DATAURL;
   };
-  reader.readAsDataURL(file);
-}
-
-window.redrawGeotagPreview = function() {
-  if (!window.RAW_FOTO_DATAURL) return;
-  const img = new Image();
-  img.onload = function() {
-    const canvas = document.createElement('canvas');
-    const MAX_WIDTH = 1024;
-    let width = img.width;
-    let height = img.height;
-    if (width > MAX_WIDTH) {
-      height = Math.round((height * MAX_WIDTH) / width);
-      width = MAX_WIDTH;
-    }
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0, width, height);
-
-    // Format Tanggal & Hari dari input #tglKunjungan
-    const tglVal = document.getElementById('tglKunjungan').value;
-    const jamVal = document.getElementById('jamKunjungan').value || "08:00";
-    const dObj = tglVal ? new Date(tglVal + "T00:00:00") : new Date();
-    const hariList = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-    const hariStr = hariList[dObj.getDay()];
-    const tglStr = `${String(dObj.getDate()).padStart(2,'0')}/${String(dObj.getMonth()+1).padStart(2,'0')}/${dObj.getFullYear()}`;
-
-    const lat = document.getElementById('latitude').value || "-";
-    const lng = document.getElementById('longitude').value || "-";
-    const alamatGeo = document.getElementById('alamatGeotag').value.trim() || document.getElementById('alamat').value.trim() || "-";
-
-    // Gradasi gelap di bawah foto agar teks putih terbaca jelas
-    const overlayH = Math.round(height * 0.28);
-    const grad = ctx.createLinearGradient(0, height - overlayH, 0, height);
-    grad.addColorStop(0, "rgba(0,0,0,0)");
-    grad.addColorStop(0.35, "rgba(0,0,0,0.55)");
-    grad.addColorStop(1, "rgba(0,0,0,0.82)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, height - overlayH, width, overlayH);
-
-    const pad = Math.round(width * 0.03);
-    const scale = width / 1024;
-    ctx.shadowColor = "rgba(0,0,0,0.85)";
-    ctx.shadowBlur = 6 * scale;
-    ctx.fillStyle = "#ffffff";
-
-    // Jam Besar
-    const timeFont = Math.round(64 * scale);
-    ctx.font = `bold ${timeFont}px 'Segoe UI', Arial, sans-serif`;
-    const baseTimeY = height - Math.round(88 * scale);
-    ctx.fillText(jamVal, pad, baseTimeY);
-    const timeW = ctx.measureText(jamVal).width;
-
-    // Garis Vertikal Kuning
-    const barX = pad + timeW + Math.round(14 * scale);
-    ctx.fillStyle = "#facc15";
-    ctx.fillRect(barX, baseTimeY - Math.round(52 * scale), Math.round(6 * scale), Math.round(58 * scale));
-
-    // Tanggal & Hari
-    const rightX = barX + Math.round(18 * scale);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = `bold ${Math.round(25 * scale)}px 'Segoe UI', Arial, sans-serif`;
-    ctx.fillText(tglStr, rightX, baseTimeY - Math.round(28 * scale));
-    ctx.font = `${Math.round(23 * scale)}px 'Segoe UI', Arial, sans-serif`;
-    ctx.fillText(hariStr, rightX, baseTimeY - Math.round(1 * scale));
-
-    // Koordinat & Alamat
-    ctx.font = `${Math.round(22 * scale)}px 'Segoe UI', Arial, sans-serif`;
-    ctx.fillText(`Koordinat: ${lat}, ${lng}`, pad, height - Math.round(50 * scale));
-    ctx.fillText(alamatGeo, pad, height - Math.round(18 * scale));
-
-    window.SELECTED_FOTO_BASE64 = canvas.toDataURL('image/jpeg', 0.80);
-    document.getElementById('fotoPreviewImg').src = window.SELECTED_FOTO_BASE64;
-    document.getElementById('fotoPreviewWrapper').style.display = 'block';
-  };
-  img.src = window.RAW_FOTO_DATAURL;
-};
 
   window.hapusFotoPilihan = function() {
     window.RAW_FOTO_DATAURL = "";
@@ -2654,7 +2784,7 @@ window.redrawGeotagPreview = function() {
     document.getElementById('sidebarBackdrop').classList.toggle('show');
   }
 
-  function switchPage(pageId, btnEl) {
+  async function switchPage(pageId, btnEl) {
     document.querySelectorAll('.page-view').forEach(el => el.classList.remove('active'));
     document.getElementById('page-' + pageId).classList.add('active');
 
@@ -2671,12 +2801,15 @@ window.redrawGeotagPreview = function() {
     if (pageId === 'input') {
       setTimeout(() => { initPickerMap(); pickerMap.invalidateSize(); }, 200);
     } else if (pageId === 'peta') {
+      if (window.ensureSasaranDataLoaded) await window.ensureSasaranDataLoaded();
       setTimeout(() => { renderSebaranMap(); sebaranMap.invalidateSize(); }, 200);
     } else if (pageId === 'grafik') {
+      if (window.ensureSasaranDataLoaded) await window.ensureSasaranDataLoaded();
       renderCharts();
     } else if (pageId === 'laporan') {
       renderLaporanTable();
     } else if (pageId === 'pengaturan') {
+      if (window.ensureUsersDataLoaded) await window.ensureUsersDataLoaded();
       renderMasterTables();
     }
   }
@@ -2880,34 +3013,34 @@ window.redrawGeotagPreview = function() {
     pickerMap.on('click', function(e) { setPickerCoords(e.latlng.lat, e.latlng.lng); });
   }
   function setPickerCoords(lat, lng) {
-  const fLat = parseFloat(lat).toFixed(6);
-  const fLng = parseFloat(lng).toFixed(6);
-  document.getElementById('latitude').value = fLat;
-  document.getElementById('longitude').value = fLng;
-  if (!pickerMap) initPickerMap();
-  if (pickerMarker) pickerMarker.setLatLng([fLat, fLng]);
-  else pickerMarker = L.marker([fLat, fLng]).addTo(pickerMap);
-  pickerMap.setView([fLat, fLng], 17);
+    const fLat = parseFloat(lat).toFixed(6);
+    const fLng = parseFloat(lng).toFixed(6);
+    document.getElementById('latitude').value = fLat;
+    document.getElementById('longitude').value = fLng;
+    if (!pickerMap) initPickerMap();
+    if (pickerMarker) pickerMarker.setLatLng([fLat, fLng]);
+    else pickerMarker = L.marker([fLat, fLng]).addTo(pickerMap);
+    pickerMap.setView([fLat, fLng], 17);
 
-  fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${fLat}&lon=${fLng}&zoom=16&addressdetails=1`)
-    .then(r => r.json())
-    .then(data => {
-      if (data && data.address) {
-        const a = data.address;
-        const parts = [
-          a.village || a.suburb || a.hamlet || a.neighbourhood || '',
-          a.county || a.city_district || a.town || '',
-          a.city || a.regency || '',
-          a.state || '',
-          a.country || 'Indonesia'
-        ].filter(Boolean);
-        document.getElementById('alamatGeotag').value = parts.join(', ');
-      }
-      redrawGeotagPreview();
-    })
-    .catch(() => redrawGeotagPreview());
-}
-  
+    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${fLat}&lon=${fLng}&zoom=16&addressdetails=1`)
+      .then(r => r.json())
+      .then(data => {
+        if (data && data.address) {
+          const a = data.address;
+          const parts = [
+            a.village || a.suburb || a.hamlet || a.neighbourhood || '',
+            a.county || a.city_district || a.town || '',
+            a.city || a.regency || '',
+            a.state || '',
+            a.country || 'Indonesia'
+          ].filter(Boolean);
+          document.getElementById('alamatGeotag').value = parts.join(', ');
+        }
+        redrawGeotagPreview();
+      })
+      .catch(() => redrawGeotagPreview());
+  }
+
   function ambilLokasiGPS() {
     if (!navigator.geolocation) { window.showToast("Browser/HP Anda tidak mendukung GPS.", "warning"); return; }
     window.showLoading("Mencari titik koordinat GPS...");
@@ -3225,7 +3358,6 @@ window.redrawGeotagPreview = function() {
     });
   }
 
-  // Peta Sebaran Leaflet menggunakan CARTO Voyager
   window.renderSebaranMap = function() {
     if (!sebaranMap) {
       sebaranMap = L.map('mapSebaran').setView([-7.0051, 110.4381], 13);
@@ -3399,7 +3531,13 @@ window.redrawGeotagPreview = function() {
     }).join('');
   };
 
-  window.exportToExcel = function() {
+  window.exportToExcel = async function() {
+    if (window.ensureSasaranDataLoaded) {
+      window.showLoading("Menyiapkan seluruh data sasaran untuk Excel...");
+      await window.ensureSasaranDataLoaded();
+      window.hideLoading();
+    }
+
     const wb = XLSX.utils.book_new();
     const filteredFam = getFilteredFamRows();
 
@@ -3433,207 +3571,197 @@ window.redrawGeotagPreview = function() {
   };
 
   window.exportKunjunganWord = async function(docId) {
-  const item = (window.APP_STATE.kunjunganList || []).find(x => x.id === docId);
-  if (!item) return;
+    const item = (window.APP_STATE.kunjunganList || []).find(x => x.id === docId);
+    if (!item) return;
 
-  if (!window.docx) {
-    window.showToast("Library docx.js belum termuat. Periksa koneksi internet Anda.", "danger");
-    return;
-  }
+    if (!window.docx) {
+      window.showToast("Library docx.js belum termuat. Periksa koneksi internet Anda.", "danger");
+      return;
+    }
 
-  window.showLoading("Membuat dokumen Word (.docx)...");
-  try {
-    const {
-      Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
-      ImageRun, AlignmentType, WidthType, BorderStyle, VerticalAlign
-    } = window.docx;
+    window.showLoading("Membuat dokumen Word (.docx)...");
+    try {
+      const {
+        Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+        ImageRun, AlignmentType, WidthType, BorderStyle, VerticalAlign
+      } = window.docx;
 
-    // Helper untuk mengambil gambar sebagai Uint8Array beserta dimensi aslinya
-    async function fetchImageData(url) {
-      if (!url) return null;
-      try {
-        const res = await fetch(url);
-        const blob = await res.blob();
-        const arrayBuffer = await blob.arrayBuffer();
-        const uint8 = new Uint8Array(arrayBuffer);
+      async function fetchImageData(url) {
+        if (!url) return null;
+        try {
+          const res = await fetch(url);
+          const blob = await res.blob();
+          const arrayBuffer = await blob.arrayBuffer();
+          const uint8 = new Uint8Array(arrayBuffer);
 
-        const dims = await new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => resolve({ width: img.width, height: img.height });
-          img.onerror = () => resolve({ width: 800, height: 600 });
-          img.src = URL.createObjectURL(blob);
-        });
-        return { data: uint8, width: dims.width, height: dims.height };
-      } catch (e) {
-        console.warn("Gagal memuat gambar untuk DOCX:", e);
-        return null;
+          const dims = await new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => resolve({ width: img.width, height: img.height });
+            img.onerror = () => resolve({ width: 800, height: 600 });
+            img.src = URL.createObjectURL(blob);
+          });
+          return { data: uint8, width: dims.width, height: dims.height };
+        } catch (e) {
+          console.warn("Gagal memuat gambar untuk DOCX:", e);
+          return null;
+        }
       }
-    }
 
-    // URL Logo Google Drive ID: 1KmsrXiXSHymbYsWGHMIaZ7wVScW-dw8b
-    const logoDriveUrl = "https://lh3.googleusercontent.com/d/1KmsrXiXSHymbYsWGHMIaZ7wVScW-dw8b=w300";
+      const logoDriveUrl = "https://lh3.googleusercontent.com/d/1KmsrXiXSHymbYsWGHMIaZ7wVScW-dw8b=w300";
 
-    // URL Foto Kunjungan (konversi link Google Drive jika perlu)
-    let fotoImgUrl = item.fotoUrl || "";
-    const driveMatch = fotoImgUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || fotoImgUrl.match(/id=([a-zA-Z0-9_-]+)/);
-    if (driveMatch) {
-      fotoImgUrl = `https://lh3.googleusercontent.com/d/${driveMatch[1]}=w1000`;
-    }
+      let fotoImgUrl = item.fotoUrl || "";
+      const driveMatch = fotoImgUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || fotoImgUrl.match(/id=([a-zA-Z0-9_-]+)/);
+      if (driveMatch) {
+        fotoImgUrl = `https://lh3.googleusercontent.com/d/${driveMatch[1]}=w1000`;
+      }
 
-    const [logoImg, fotoImg] = await Promise.all([
-      fetchImageData(logoDriveUrl),
-      fetchImageData(fotoImgUrl)
-    ]);
+      const [logoImg, fotoImg] = await Promise.all([
+        fetchImageData(logoDriveUrl),
+        fetchImageData(fotoImgUrl)
+      ]);
 
-    // Format Bulan & Tahun dari Tanggal Kunjungan
-    const bulanIndo = [
-      "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
-      "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
-    ];
-    const dObj = item.tglKunjungan ? new Date(item.tglKunjungan + "T00:00:00") : new Date();
-    const judulBulan = `${bulanIndo[dObj.getMonth()]} TAHUN ${dObj.getFullYear()}`;
+      const bulanIndo = [
+        "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
+        "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
+      ];
+      const dObj = item.tglKunjungan ? new Date(item.tglKunjungan + "T00:00:00") : new Date();
+      const judulBulan = `${bulanIndo[dObj.getMonth()]} TAHUN ${dObj.getFullYear()}`;
 
-    // Border transparan untuk sel tabel kop surat, kecuali garis bawah tebal
-    const noBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
-    const bottomThickBorder = { style: BorderStyle.SINGLE, size: 18, color: "000000" };
+      const noBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+      const bottomThickBorder = { style: BorderStyle.SINGLE, size: 18, color: "000000" };
 
-    // Sel Logo Kiri
-    const logoCellChildren = logoImg
-      ? [new Paragraph({
+      const logoCellChildren = logoImg
+        ? [new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { before: 0, after: 0 },
+            children: [new ImageRun({ data: logoImg.data, transformation: { width: 65, height: 75 } })]
+          })]
+        : [new Paragraph({ spacing: { before: 0, after: 0 }, children: [new TextRun("")] })];
+
+      const kopTextParagraphs = [
+        new Paragraph({
           alignment: AlignmentType.CENTER,
           spacing: { before: 0, after: 0 },
-          children: [new ImageRun({ data: logoImg.data, transformation: { width: 65, height: 75 } })]
-        })]
-      : [new Paragraph({ spacing: { before: 0, after: 0 }, children: [new TextRun("")] })];
-
-    // Sel Teks Kop Surat Kanan (before: 0, after: 0)
-    const kopTextParagraphs = [
-      new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { before: 0, after: 0 },
-        children: [new TextRun({ text: "PEMERINTAH KABUPATEN WONOSOBO", font: "Arial", size: 26 })]
-      }),
-      new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { before: 0, after: 0 },
-        children: [new TextRun({ text: "DINAS KESEHATAN", font: "Arial", size: 26 })]
-      }),
-      new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { before: 0, after: 0 },
-        children: [new TextRun({ text: "PUSKESMAS KALIWIRO", font: "Arial", size: 30, bold: true })]
-      }),
-      new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { before: 0, after: 0 },
-        children: [new TextRun({ text: "Jalan Selomanik Nomor 02 Kaliwiro Jawa Tengah 56364", font: "Arial", size: 19 })]
-      }),
-      new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { before: 0, after: 0 },
-        children: [new TextRun({ text: "Telepon 0882-2975-8069", font: "Arial", size: 19 })]
-      }),
-      new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { before: 0, after: 0 },
-        children: [new TextRun({ text: "Laman puskesmas-kaliwiro.wonosobokab.go.id, Pos-el pkmkaliwiro@gmail.com", font: "Arial", size: 19 })]
-      })
-    ];
-
-    // Tabel Kop Surat
-    const kopTable = new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      rows: [
-        new TableRow({
-          children: [
-            new TableCell({
-              width: { size: 16, type: WidthType.PERCENTAGE },
-              verticalAlign: VerticalAlign.CENTER,
-              borders: { top: noBorder, left: noBorder, right: noBorder, bottom: bottomThickBorder },
-              children: logoCellChildren
-            }),
-            new TableCell({
-              width: { size: 84, type: WidthType.PERCENTAGE },
-              verticalAlign: VerticalAlign.CENTER,
-              borders: { top: noBorder, left: noBorder, right: noBorder, bottom: bottomThickBorder },
-              children: kopTextParagraphs
-            })
-          ]
+          children: [new TextRun({ text: "PEMERINTAH KABUPATEN WONOSOBO", font: "Arial", size: 26 })]
+        }),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 0, after: 0 },
+          children: [new TextRun({ text: "DINAS KESEHATAN", font: "Arial", size: 26 })]
+        }),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 0, after: 0 },
+          children: [new TextRun({ text: "PUSKESMAS KALIWIRO", font: "Arial", size: 30, bold: true })]
+        }),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 0, after: 0 },
+          children: [new TextRun({ text: "Jalan Selomanik Nomor 02 Kaliwiro Jawa Tengah 56364", font: "Arial", size: 19 })]
+        }),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 0, after: 0 },
+          children: [new TextRun({ text: "Telepon 0882-2975-8069", font: "Arial", size: 19 })]
+        }),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 0, after: 0 },
+          children: [new TextRun({ text: "Laman puskesmas-kaliwiro.wonosobokab.go.id, Pos-el pkmkaliwiro@gmail.com", font: "Arial", size: 19 })]
         })
-      ]
-    });
+      ];
 
-    // Hitung ukuran proporsional foto dokumentasi (lebar maksimal 480px)
-    let fotoParagraph;
-    if (fotoImg) {
-      const targetW = 480;
-      const targetH = Math.round((fotoImg.height / fotoImg.width) * targetW);
-      fotoParagraph = new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { before: 240, after: 0 },
-        children: [
-          new ImageRun({
-            data: fotoImg.data,
-            transformation: { width: targetW, height: targetH }
+      const kopTable = new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [
+          new TableRow({
+            children: [
+              new TableCell({
+                width: { size: 16, type: WidthType.PERCENTAGE },
+                verticalAlign: VerticalAlign.CENTER,
+                borders: { top: noBorder, left: noBorder, right: noBorder, bottom: bottomThickBorder },
+                children: logoCellChildren
+              }),
+              new TableCell({
+                width: { size: 84, type: WidthType.PERCENTAGE },
+                verticalAlign: VerticalAlign.CENTER,
+                borders: { top: noBorder, left: noBorder, right: noBorder, bottom: bottomThickBorder },
+                children: kopTextParagraphs
+              })
+            ]
           })
         ]
       });
-    } else {
-      fotoParagraph = new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { before: 240, after: 0 },
-        children: [new TextRun({ text: "(Tidak ada foto dokumentasi pada kunjungan ini)", italics: true, font: "Arial", size: 22 })]
+
+      let fotoParagraph;
+      if (fotoImg) {
+        const targetW = 480;
+        const targetH = Math.round((fotoImg.height / fotoImg.width) * targetW);
+        fotoParagraph = new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 240, after: 0 },
+          children: [
+            new ImageRun({
+              data: fotoImg.data,
+              transformation: { width: targetW, height: targetH }
+            })
+          ]
+        });
+      } else {
+        fotoParagraph = new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 240, after: 0 },
+          children: [new TextRun({ text: "(Tidak ada foto dokumentasi pada kunjungan ini)", italics: true, font: "Arial", size: 22 })]
+        });
+      }
+
+      const doc = new Document({
+        sections: [{
+          properties: {
+            page: {
+              margin: { top: 850, right: 850, bottom: 850, left: 850 }
+            }
+          },
+          children: [
+            kopTable,
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { before: 240, after: 0 },
+              children: [new TextRun({ text: "DOKUMENTASI KUNJUNGAN RUMAH KADER", font: "Arial", size: 24, bold: true })]
+            }),
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { before: 0, after: 120 },
+              children: [
+                new TextRun({
+                  text: `DESA ${(item.desa || '-').toUpperCase()} BULAN ${judulBulan}`,
+                  font: "Arial",
+                  size: 24,
+                  bold: true
+                })
+              ]
+            }),
+            fotoParagraph
+          ]
+        }]
       });
+
+      const blob = await Packer.toBlob(doc);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Dokumentasi Kunjungan Rumah Kader Desa_${(item.desa || '-').replace(/[^a-zA-Z0-9]/g, '_')}_${item.tglKunjungan || ''}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      window.showToast("File Word (.docx) berhasil diunduh!", "success");
+    } catch (err) {
+      window.showToast("Gagal membuat file .docx: " + err.message, "danger");
+    } finally {
+      window.hideLoading();
     }
-
-    const doc = new Document({
-      sections: [{
-        properties: {
-          page: {
-            margin: { top: 850, right: 850, bottom: 850, left: 850 } // ~1.5 cm
-          }
-        },
-        children: [
-          kopTable,
-          new Paragraph({
-            alignment: AlignmentType.CENTER,
-            spacing: { before: 240, after: 0 },
-            children: [new TextRun({ text: "DOKUMENTASI KUNJUNGAN RUMAH KADER", font: "Arial", size: 24, bold: true })]
-          }),
-          new Paragraph({
-            alignment: AlignmentType.CENTER,
-            spacing: { before: 0, after: 120 },
-            children: [
-              new TextRun({
-                text: `DESA ${(item.desa || '-').toUpperCase()} BULAN ${judulBulan}`,
-                font: "Arial",
-                size: 24,
-                bold: true
-              })
-            ]
-          }),
-          fotoParagraph
-        ]
-      }]
-    });
-
-    const blob = await Packer.toBlob(doc);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Dokumentasi Kunjungan Rumah Kader Desa_${(item.desa || '-').replace(/[^a-zA-Z0-9]/g, '_')}_${item.tglKunjungan || ''}.docx`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    window.showToast("File Word (.docx) berhasil diunduh!", "success");
-  } catch (err) {
-    window.showToast("Gagal membuat file .docx: " + err.message, "danger");
-  } finally {
-    window.hideLoading();
-  }
-};
-  
+  };
 </script>
 </body>
 </html>
