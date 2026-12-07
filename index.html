@@ -14,7 +14,7 @@
 
   <!-- Chart.js, SheetJS (XLSX), Leaflet JS & Docx.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
 
@@ -3684,17 +3684,19 @@
   window.exportToExcel = function() {
     const wb = XLSX.utils.book_new();
     const filteredFam = getFilteredFamRows();
-    const desaFilter = document.getElementById('filterDesaLaporan').value || "Semua_Desa";
-    const posFilter = document.getElementById('filterPosyanduLaporan').value || "Semua_Posyandu";
+    const filterDesa = document.getElementById('filterDesaLaporan').value || "Semua Desa";
+    const filterPosyandu = document.getElementById('filterPosyanduLaporan')
+      ? (document.getElementById('filterPosyanduLaporan').value || "Semua Posyandu")
+      : "Semua Posyandu";
 
-    // Header Rekap Utama sesuai Gambar 2 + Identitas Desa & Posyandu
-    const rekapTitleRows = [
-      ["REKAPITULASI KUNJUNGAN RUMAH KADER POSYANDU ILP"],
-      [`Desa: ${desaFilter.replace(/_/g, ' ')} | Posyandu: ${posFilter.replace(/_/g, ' ')}`],
-      []
-    ];
+    // Helper format tanggal YYYY-MM-DD menjadi DD-MM-YYYY
+    const formatTglIndo = (tgl) => {
+      if (!tgl) return "-";
+      const p = tgl.split("-");
+      return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : tgl;
+    };
 
-    const famHeaders = [
+    const headers = [
       "NO",
       "Tanggal kunjungan rumah",
       "Desa",
@@ -3709,67 +3711,142 @@
       "Kategori (belum mendapatkan pelayanan kesehatan/ ketidakpatuhan dalam pengobatan/ tanda bahaya)",
       "Edukasi (ya/tidak)",
       "Rujuk (Pustu/Puskesmas)",
-      "Keterangan Rujukan",
-      "Status & Kondisi Keluarga",
-      "Materi Edukasi",
-      "Nama Kader",
-      "Link Foto Dokumentasi"
+      "Keterangan Rujukan"
     ];
 
-    const famRowsAoa = filteredFam.map((r, idx) => {
-      const bayiBalitaApras = (r.jmlBayi || 0) + (r.jmlBalita || 0);
-      const fotos = getKunjunganFotos(r);
-      return [
+    const aoa = [
+      ["REKAPITULASI KUNJUNGAN RUMAH KADER POSYANDU ILP"],
+      [],
+      [`Desa: ${filterDesa}`],
+      [`Posyandu: ${filterPosyandu}`],
+      [],
+      headers
+    ];
+
+    filteredFam.forEach((r, idx) => {
+      const jmlBayiBalita = (parseInt(r.jmlBayi) || 0) + (parseInt(r.jmlBalita) || 0);
+      const kategoriVal = r.kategoriSasaran || r.kategori || "-";
+      const edukasiVal = (r.pemberianEdukasi || "Tidak").toLowerCase();
+      const rujukVal = (r.perluRujukan || "Tidak").toLowerCase();
+      const ketRujukVal = (r.perluRujukan === "Ya" && r.keteranganRujukan) ? r.keteranganRujukan : "-";
+
+      aoa.push([
         idx + 1,
-        formatDateDDMMYYYY(r.tglKunjungan),
+        formatTglIndo(r.tglKunjungan),
         r.desa || "-",
         r.posyandu || "-",
         r.alamat || "-",
         r.namaKK || "-",
-        r.jmlBumil || 0,
-        bayiBalitaApras,
-        r.jmlRemaja || 0,
-        r.jmlDewasa || 0,
-        r.jmlLansia || 0,
-        r.kategoriKunjungan || "sudah mendapatkan pelayanan kesehatan",
-        (r.pemberianEdukasi || "Tidak").toLowerCase(),
-        (r.perluRujukan || "Tidak").toLowerCase(),
-        r.keteranganRujukan || "-",
-        r.kondisiChecklist || "-",
-        r.materiChecklist || "-",
-        r.namaKader || "-",
-        fotos.join(" | ")
-      ];
+        parseInt(r.jmlBumil) || 0,
+        jmlBayiBalita,
+        parseInt(r.jmlRemaja) || 0,
+        parseInt(r.jmlDewasa) || 0,
+        parseInt(r.jmlLansia) || 0,
+        kategoriVal,
+        edukasiVal,
+        rujukVal,
+        ketRujukVal
+      ]);
     });
 
-    const wsRekap = XLSX.utils.aoa_to_sheet(rekapTitleRows.concat([famHeaders], famRowsAoa));
-    wsRekap["!cols"] = [
-      { wch: 5 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 24 },
-      { wch: 22 }, { wch: 11 }, { wch: 16 }, { wch: 20 }, { wch: 10 },
-      { wch: 10 }, { wch: 38 }, { wch: 15 }, { wch: 18 }, { wch: 22 },
-      { wch: 26 }, { wch: 28 }, { wch: 20 }, { wch: 40 }
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+    // 1. Merge cell untuk judul utama (A1:O1)
+    ws["!merges"] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: headers.length - 1 } }
     ];
-    XLSX.utils.book_append_sheet(wb, wsRekap, "Rekap_Kunjungan");
 
-    // Sheet Detail 8 Sasaran (juga terfilter berdasarkan Desa & Posyandu yang dipilih)
-    const allowedIds = new Set(filteredFam.map(f => f.idKunjungan));
-    const sasaranMap = window.APP_STATE.sasaranMap || {};
-    Object.keys(window.SASARAN_TEMPLATES).forEach(key => {
-      const tpl = window.SASARAN_TEMPLATES[key];
-      const headers = ["ID_Kunjungan", "Tanggal", "Desa", "Posyandu", "Nama_KK", "Kategori_Kunjungan", "Nama", "NIK", "Usia"]
-        .concat(tpl.fields.map(f => f.label));
-      const rows = (sasaranMap[key] || [])
-        .filter(item => allowedIds.has(item.idKunjungan))
-        .map(item => [
-          item.idKunjungan, formatDateDDMMYYYY(item.tglKunjungan), item.desa, item.posyandu, item.namaKK, item.kategoriKunjungan
-        ].concat(item.values || []));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([headers].concat(rows)), key.substring(0, 31));
+    // 2. Pengaturan lebar tiap kolom (A sampai O)
+    ws["!cols"] = [
+      { wch: 5 },  // A: NO
+      { wch: 18 }, // B: Tanggal
+      { wch: 18 }, // C: Desa
+      { wch: 18 }, // D: Posyandu
+      { wch: 24 }, // E: Alamat Lengkap
+      { wch: 22 }, // F: Nama KK
+      { wch: 10 }, // G: Ibu Hamil
+      { wch: 11 }, // H: Bayi/balita/Apras
+      { wch: 14 }, // I: Anak Usia Sekolah/Remaja
+      { wch: 10 }, // J: Dewasa
+      { wch: 9 },  // K: Lansia
+      { wch: 38 }, // L: Kategori
+      { wch: 12 }, // M: Edukasi
+      { wch: 16 }, // N: Rujuk
+      { wch: 22 }  // O: Keterangan Rujukan
+    ];
+
+    // 3. Pengaturan tinggi baris (Judul & Header)
+    ws["!rows"] = [
+      { hpt: 28 }, // Baris 1: Judul
+      { hpt: 12 }, // Baris 2: Kosong
+      { hpt: 18 }, // Baris 3: Desa
+      { hpt: 18 }, // Baris 4: Posyandu
+      { hpt: 12 }, // Baris 5: Kosong
+      { hpt: 48 }  // Baris 6: Header Tabel (tinggi agar muat 3-4 baris teks)
+    ];
+
+    // Definisi style border & font
+    const thinBorder = {
+      top: { style: "thin", color: { rgb: "000000" } },
+      bottom: { style: "thin", color: { rgb: "000000" } },
+      left: { style: "thin", color: { rgb: "000000" } },
+      right: { style: "thin", color: { rgb: "000000" } }
+    };
+
+    // Style Judul Utama (A1)
+    if (ws["A1"]) {
+      ws["A1"].s = {
+        font: { name: "Arial", sz: 14, bold: true },
+        alignment: { horizontal: "center", vertical: "center" }
+      };
+    }
+
+    // Style Info Desa & Posyandu (A3 & A4)
+    ["A3", "A4"].forEach(ref => {
+      if (ws[ref]) {
+        ws[ref].s = {
+          font: { name: "Arial", sz: 10, bold: false },
+          alignment: { horizontal: "left", vertical: "center" }
+        };
+      }
     });
+
+    // Kolom yang rata tengah pada isi data: NO(0), Tgl(1), Bumil(6)..Lansia(10)
+    const centerCols = new Set([0, 1, 6, 7, 8, 9, 10]);
+
+    // Loop styling untuk Header (baris index 5) dan Data (baris index >= 6)
+    for (let r = 5; r < aoa.length; r++) {
+      for (let c = 0; c < headers.length; c++) {
+        const cellRef = XLSX.utils.encode_cell({ r, c });
+        if (!ws[cellRef]) ws[cellRef] = { t: "s", v: "" };
+
+        if (r === 5) {
+          // Style Header Tabel
+          ws[cellRef].s = {
+            font: { name: "Arial", sz: 10, bold: true },
+            alignment: { horizontal: "center", vertical: "center", wrapText: true },
+            border: thinBorder
+          };
+        } else {
+          // Style Baris Data
+          ws[cellRef].s = {
+            font: { name: "Arial", sz: 10 },
+            alignment: {
+              horizontal: centerCols.has(c) ? "center" : "left",
+              vertical: "center",
+              wrapText: true
+            },
+            border: thinBorder
+          };
+        }
+      }
+    }
+
+    // Hanya masukkan 1 sheet Rekap_Kunjungan
+    XLSX.utils.book_append_sheet(wb, ws, "Rekap_Kunjungan");
 
     const tglFile = new Date().toISOString().slice(0, 10);
-    const safeDesa = desaFilter.replace(/[^a-zA-Z0-9]/g, "_");
-    const safePos = posFilter.replace(/[^a-zA-Z0-9]/g, "_");
-    XLSX.writeFile(wb, `Laporan_Kunjungan_${safeDesa}_${safePos}_${tglFile}.xlsx`);
+    XLSX.writeFile(wb, `Rekap_Kunjungan_${tglFile}.xlsx`);
   };
 
   // Fungsi Pembantu Pembuat Dokumen Word (2 Foto Per Halaman dengan Kop Puskesmas Kaliwiro)
